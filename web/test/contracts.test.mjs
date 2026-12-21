@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseCoverage, parseGraph, parseAgentResult, markdownReport, safeLink, sortRows, readEvents,
+  parseCoverage, parseGraph, parseEconomics, parseAgentResult, markdownReport, safeLink, sortRows, readEvents,
 } from '../.test-build/contracts.js';
 
 async function asset(name) {
@@ -82,4 +82,34 @@ test('decodes error frames and does not treat incomplete stream tails as results
   const results=[];
   for await (const e of readEvents(stream('event: error\ndata: {"error":{"code":"timeout"}}\n\nevent: result\ndata: {"answer":"unfinished"}',3))) results.push(e);
   assert.deepEqual(results, [{event:'error',payload:{error:{code:'timeout'}}}]);
+});
+
+test('frozen Sankey is labeled non-observed and baseline flows exactly balance', async () => {
+  const input=await asset('economics.json');
+  const run=parseEconomics(input);
+  assert.equal(run.provenance.source_mode, 'illustrative_example');
+  assert.equal(run.provenance.observed, false);
+  assert.equal(run.links.reduce((n,l)=>n+l.value,0),run.unit_revenue);
+  assert.equal(run.nodes.length,8);
+  assert.equal(run.allocation.length,7);
+  for(const modify of [
+    d=>d.provenance.observed=true,
+    d=>d.links[0].value=-1,
+    d=>d.allocation[0].share_bp++,
+    d=>d.provenance.limitations=[],
+  ]) {
+    const changed=structuredClone(input);modify(changed);
+    assert.throws(()=>parseEconomics(changed),/economics_/);
+  }
+});
+test('v4 research stream carries separate evidence, delta, and completion frames', async () => {
+ const event=(name,payload)=>'event: '+name+'\ndata: '+JSON.stringify(payload)+'\n\n';
+ const mock=event('stage',{stage:'fetching_snapshot'})+
+   event('snapshot',{evidence:[{title:'OurAirports',url:'https://ourairports.com/data/'}]})+
+   event('delta',{text:'Evidence first: 中文'})+
+   event('done',{answer:'Final.',mode:'agent',evidence:[{title:'OurAirports',url:'https://ourairports.com/data/'}]});
+ const frames=[];
+ for await (const frame of readEvents(stream(mock,2))) frames.push(frame);
+ assert.deepEqual(frames.map(f=>f.event),['stage','snapshot','delta','done']);
+ assert.equal(parseAgentResult(frames[3].payload,'question').mode,'agent');
 });

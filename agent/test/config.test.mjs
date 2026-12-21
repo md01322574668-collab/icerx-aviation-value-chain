@@ -70,11 +70,21 @@ test('local Ollama and hosted DeepSeek examples resolve explicit compatible orig
   const profile = (name) => fileURLToPath(new URL('../config/research.' + name + '.example.json', import.meta.url));
   const ollama = loadResearchConfig({AVIATION_RESEARCH_CONFIG:profile('ollama'), AVIATION_OLLAMA_API_KEY:'ollama'});
   assert.equal(ollama.modelBase, 'http://127.0.0.1:11434/v1');
-  assert.equal(ollama.provider, 'openai-compatible');
-  assert.equal(ollama.apiKey, 'ollama');
+  assert.equal(ollama.provider, 'ollama');
+  assert.equal(ollama.apiKey, undefined);
   assert.equal(ollama.reviewer, undefined);
   const deepseek = loadResearchConfig({AVIATION_RESEARCH_CONFIG:profile('deepseek')});
-  assert.equal(deepseek.modelBase, 'https://api.deepseek.com');
+  assert.equal(deepseek.provider, 'deepseek');
+  assert.equal(deepseek.modelBase, undefined);
   assert.equal(deepseek.model, 'deepseek-flash');
   assert.equal(deepseek.apiKey, undefined);
+});
+
+
+test('named Ollama rejects host redirection and configured API key', () => {
+  const value = standard();
+  value.models.primary = {provider:'ollama',model:'qwen3:8b',baseURL:'https://example.org/v1'};
+  assert.throws(() => resolveResearchConfig(value,env), /loopback/);
+  value.models.primary = {provider:'ollama',model:'qwen3:8b',apiKeyEnv:'AVIATION_MODEL_API_KEY'};
+  assert.throws(() => resolveResearchConfig(value,env), /no operator credential/);
 });

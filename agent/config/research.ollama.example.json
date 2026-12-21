@@ -3,9 +3,8 @@
   "style": "analyst",
   "models": {
     "local": {
-      "provider": "openai-compatible",
+      "provider": "ollama",
       "model": "qwen3:8b",
-      "apiKeyEnv": "AVIATION_OLLAMA_API_KEY",
       "baseURL": "http://127.0.0.1:11434/v1"
     }
   },

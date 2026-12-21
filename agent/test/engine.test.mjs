@@ -287,6 +287,15 @@ test('server entry loads profiles from disk and sends review only to the configu
   assert.deepEqual(stages, ['planning', 'tool:country_coverage', 'review', 'finalizing']);
   assert.match(blocks.at(-1), /event: result.*Canada: 10 catalogued sites/s);
   assert.equal(review.calls.length, 2);
+  const research = await fetch(origin + '/api/research/stream', {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({mode:'live',question:'What is the Canadian count?'})});
+  assert.equal(research.status,200);
+  const frames = (await research.text()).trim().split('\n\n');
+  const order = frames.map((frame) => frame.split('\n')[0].slice(7));
+  assert.deepEqual(order,['stage','stage','stage','snapshot','stage','delta','done']);
+  assert.match(frames.at(-1), /Canada: 10 catalogued sites/);
+  assert.equal(review.calls.length,3);
 });
 
 
@@ -302,4 +311,51 @@ test('historical unavailability returns a deterministic scoped result and curren
   assert.doesNotMatch(result.answer, /fabricated/);
   assert.ok(result.evidence.some((e) => e.url === 'https://ourairports.com/data/'));
   assert.deepEqual(stages, ['tool:edition_availability']);
+});
+
+test('named loopback Ollama does not require a secret or forced tool-choice, but still withholds ungrounded text', async (t) => {
+  const mock = await fixtureServer(t, (res, _call, n) => {
+    if (n === 1) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role:'assistant', content:'Canada: 10 inventory records.'}), chunk({}, 'stop')]);
+  });
+  const engine = createResearchEngine({provider:'ollama',model:'qwen3:8b',dataBase:models.dataBase,
+    modelBase:mock.base,fetchImpl:dataFixture});
+  assert.equal(engine.available,true);
+  assert.equal((await engine.ask('Canada?')).answer,'Canada: 10 inventory records.');
+  assert.equal(mock.calls[0].headers.authorization,'Bearer ollama');
+  assert.equal(mock.calls[0].body.tool_choice,undefined);
+  await assert.rejects(engine.ask('No evidence this time'),{code:'no_evidence'});
+  assert.throws(() => createResearchEngine({provider:'ollama',model:'qwen3:8b',dataBase:models.dataBase,
+    modelBase:'https://example.org/v1'}), /loopback/);
+});
+
+test('commercial skills ship only with validated assumptions, and deterministic reviewed result overrides false numbers', async (t) => {
+  const primary = await fixtureServer(t,(res,_call,n) => {
+    if (n===1) sse(res,[toolChunk('fuel_cost_sensitivity','{}'),chunk({},'tool_calls')]);
+    else sse(res,[chunk({role:'assistant',content:'This actual airport made USD 50 million.'}),chunk({},'stop')]);
+  });
+  const review = await fixtureServer(t,(res) =>
+    sse(res,[chunk({role:'assistant',content:'PASS'}),chunk({},'stop')]));
+  const assumptions = {currency:'EUR',unit_revenue:1000,fuel_shock_bp:2000,fuel_bp:2000,
+    aircraft_finance_bp:1000,infrastructure_bp:1000,maintenance_bp:1000,distribution_bp:1000,carrier_ops_bp:3000};
+  const base = [200,100,100,100,100,300,100];
+  const engine = createResearchEngine({...models,modelBase:primary.base,reviewer:{...models,modelBase:review.base},
+    fetchImpl:async (url) => {
+      assert.equal(url.pathname,'/v1/scenarios/economics');
+      assert.equal(url.searchParams.get('fuel_bp'),'2000');
+      return Response.json({schema_version:'1',scenario:'aggregate_cost_sensitivity',currency:'EUR',unit_revenue:1000,
+        provenance:{source_mode:'operator_assumptions',observed:false},
+        allocation:['fuel','aircraft_finance','infrastructure','maintenance','distribution','carrier_ops','residual_margin']
+          .map((id,i)=>({id,share_bp:base[i]*10,baseline_value:base[i],stressed_value:base[i]+(i===0?40:i===6?-40:0)})),
+        sensitivity:{fuel_shock_bp:2000,additional_cost:40,baseline_margin:100,stressed_margin:60},
+      });
+    }});
+  const result=await engine.ask('Generic impact of higher fuel cost?',{assumptions});
+  assert.match(result.answer,/operator-assumption scenario/);
+  assert.match(result.answer,/EUR.*60\.00/);
+  assert.doesNotMatch(result.answer,/50 million/);
+  assert.deepEqual(primary.calls[0].body.tools.slice(-2).map((t)=>t.function.name),
+    ['unit_economics','fuel_cost_sensitivity']);
+  assert.equal(review.calls.length,1);
+  assert.equal(result.evidence.length,1);
 });

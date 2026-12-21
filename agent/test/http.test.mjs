@@ -171,3 +171,77 @@ test('SSE deadline uses terminal timeout, not upstream diagnostics or empty resu
   assert.deepEqual(events.map(([type]) => type), ['stage', 'error']);
   assert.equal(events[1][1].error.code, 'timeout');
 });
+
+function researchFrom(base, payload) {
+  return fetch(base+'/api/research/stream',{method:'POST',
+    headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+}
+
+test('research streaming emits only sanitized stages until evidence and review are complete', async (t) => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const {base} = await fixture(t,{available:true,ask:async (_question,{onProgress}) => {
+    onProgress('tool:country_coverage');
+    onProgress('secret raw draft');
+    onProgress('review');
+    await gate;
+    return {answer:'Measured title? No; inventory records only. '.repeat(20), evidence:[{
+      title:'Results',url:'https://ourairports.com/data/',
+      details:{editionSha256:'a'.repeat(64),mode:'live',countries:['CA']},
+    }]};
+  }});
+  const response = await researchFrom(base,{mode:'live',question:'Canada?'});
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let raw = decoder.decode((await reader.read()).value,{stream:true});
+  assert.match(raw, /stage/);
+  assert.doesNotMatch(raw, /event: (snapshot|delta|done)|raw draft|Measured/);
+  release();
+  for (;;) {
+    const next = await reader.read();
+    if (next.done) break;
+    raw += decoder.decode(next.value,{stream:true});
+  }
+  raw += decoder.decode();
+  assert.doesNotMatch(raw,/secret raw draft/);
+  const events = parseEvents(raw);
+  assert.deepEqual(events.filter(([event])=>event==='stage').map(([,body])=>body.stage),
+    ['planning','fetching_snapshot','auditing_provenance','synthesizing']);
+  assert.ok(events.findIndex(([event])=>event==='snapshot') < events.findIndex(([event])=>event==='delta'));
+  const snapshot = events.find(([event])=>event==='snapshot')[1];
+  assert.equal(snapshot.snapshots[0].hash,'a'.repeat(64));
+  const done = events.at(-1);
+  assert.equal(done[0],'done');
+  assert.equal(done[1].answer,events.filter(([event])=>event==='delta').map(([,body])=>body.text).join(''));
+  assert.equal(done[1].mode,'agent');
+});
+
+test('only explicit fixed replay works without a configured model; it carries frozen actual evidence', async (t) => {
+  const {base} = await fixture(t,{available:false,ask:async () => assert.fail('No model call in replay')});
+  const missing = await researchFrom(base,{mode:'live',question:'Canada?'});
+  assert.equal(missing.status,503);
+  assert.equal((await missing.json()).error.code,'model_not_configured');
+  for (const bad of [{question:'anything'}, {mode:'replay',replayId:'other'},
+    {mode:'replay',replayId:'country-coverage',question:'invent something'}]) {
+    assert.equal((await researchFrom(base,bad)).status,400);
+  }
+  const response = await researchFrom(base,{mode:'replay',replayId:'country-coverage'});
+  assert.equal(response.status,200);
+  const events = parseEvents(await response.text());
+  assert.equal(events.at(-1)[0],'done');
+  assert.match(events.at(-1)[1].answer,/model-free replay/);
+  assert.match(events.at(-1)[1].answer,/Canada/);
+  assert.equal(events.at(-1)[1].mode,'replay');
+  assert.ok(events.at(-1)[1].evidence[0].retrievedAt);
+});
+
+test('research failures after accepted stream emit no snapshots, draft fragments, or done result', async (t) => {
+  const {base} = await fixture(t,{available:true,ask:async (_question,{onProgress}) => {
+    onProgress('review');
+    throw new Error('private review draft rejected');
+  }});
+  const response = await researchFrom(base,{mode:'live',question:'Canada?'});
+  const raw = await response.text();
+  assert.doesNotMatch(raw,/private review draft|event: delta|event: done|event: snapshot/);
+  assert.equal(parseEvents(raw).at(-1)[0],'error');
+});

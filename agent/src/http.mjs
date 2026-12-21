@@ -1,4 +1,7 @@
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { COMMERCIAL_METHOD_URL, normalizeCommercialAssumptions } from './commercial.mjs';
+import { REPLAY_ID, runReplay } from './replay.mjs';
 
 const MAX_BODY = 8192;
 const MAX_QUESTION = 1000;
@@ -36,6 +39,21 @@ const PROGRESS = Object.freeze({
   finalizing: 'Preparing the evidence-backed response.',
 });
 
+const RESEARCH_PROGRESS = Object.freeze({
+  planning: 'Checking the question and preparing an aggregate research plan.',
+  fetching_snapshot: 'Reading the bounded aggregate source or assumption calculation.',
+  auditing_provenance: 'Checking evidence provenance before publication.',
+  synthesizing: 'Publishing the verified response.',
+});
+
+function researchStage(stage) {
+  if (stage === 'planning') return stage;
+  if (stage === 'review') return 'auditing_provenance';
+  if (['tool:country_coverage','tool:coverage_methodology','tool:edition_availability',
+       'tool:unit_economics','tool:fuel_cost_sensitivity'].includes(stage)) return 'fetching_snapshot';
+  return null;
+}
+
 function sendEvent(res, type, payload) {
   if (res.destroyed || res.writableEnded) return false;
   return res.write(`event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`);
@@ -51,7 +69,7 @@ function startStream(res) {
   res.flushHeaders();
 }
 
-function readQuestion(req) {
+function readQuestion(req, research = false) {
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || '')) {
     req.resume();
     throw new ApiError(415, 'unsupported_media_type', 'Use application/json.');
@@ -79,14 +97,26 @@ function readQuestion(req) {
       if (size > MAX_BODY) return reject(tooLarge());
       try {
         const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if (!data || Array.isArray(data) || typeof data !== 'object' ||
-            Object.keys(data).length !== 1 || typeof data.question !== 'string' ||
+        if (!data || Array.isArray(data) || typeof data !== 'object') throw new Error('shape');
+        if (research && data.mode === 'replay' && data.replayId === REPLAY_ID &&
+            Object.keys(data).length === 2) {
+          return resolve({mode:'replay', replayId:REPLAY_ID});
+        }
+        if (research ? (data.mode !== 'live' || Object.keys(data).some((key) =>
+          !['mode','question','assumptions'].includes(key))) : Object.keys(data).length !== 1) throw new Error('shape');
+        if (typeof data.question !== 'string' ||
             !data.question.trim() || data.question.length > MAX_QUESTION) {
           throw new Error('shape');
         }
-        resolve(data.question.trim());
+        let assumptions;
+        if (research && Object.hasOwn(data, 'assumptions')) {
+          try { assumptions = normalizeCommercialAssumptions(data.assumptions); }
+          catch { return reject(new ApiError(400, 'invalid_assumptions', 'Provide a complete, bounded set of commercial assumptions.')); }
+        }
+        resolve({mode:'live',question:data.question.trim(),assumptions});
       } catch {
-        reject(new ApiError(400, 'invalid_question', 'Provide one question of 1 to 1000 characters.'));
+        reject(new ApiError(400, research ? 'invalid_research_request' : 'invalid_question',
+          research ? 'Select live with one question, or valid explicit replay.' : 'Provide one question of 1 to 1000 characters.'));
       }
     });
   });
@@ -96,6 +126,10 @@ function cleanEvidence(evidence) {
   if (!Array.isArray(evidence)) return [];
   return evidence.slice(0, 12).flatMap((item) => {
     if (!item || typeof item.title !== 'string' || typeof item.url !== 'string') return [];
+    if (item.url === COMMERCIAL_METHOD_URL) {
+      return [{title:'Operator-supplied commercial assumptions (not observations)', url:COMMERCIAL_METHOD_URL,
+        details:'Aggregate deterministic calculation from the submitted assumptions; not measured airline finances.'}];
+    }
     try {
       const url = new URL(item.url);
       if (url.protocol !== 'https:' || url.username || url.password || url.port ||
@@ -158,11 +192,12 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
       if (req.url === '/api/health' && req.method === 'GET') {
         return json(res, 200, { status: 'ok', agentConfigured: Boolean(engine?.available) });
       }
-      if (!['/api/chat', '/api/chat/stream'].includes(req.url) || req.method !== 'POST') {
+      const researchRequested = req.url === '/api/research/stream';
+      if (!['/api/chat', '/api/chat/stream', '/api/research/stream'].includes(req.url) || req.method !== 'POST') {
         req.resume();
         return json(res, 404, { error: { code: 'not_found', message: 'Endpoint not found.' } });
       }
-      if (!engine?.available) {
+      if (!researchRequested && !engine?.available) {
         req.resume();
         throw new ApiError(503, 'model_not_configured', 'The server has not configured a model provider.');
       }
@@ -178,17 +213,24 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
       const disconnected = () => { if (!res.writableEnded) controller.abort(); };
       res.once('close', disconnected);
       try {
-        const question = await readQuestion(req);
+        const request = await readQuestion(req, researchRequested);
         if (controller.signal.aborted) return;
+        if (request.mode === 'live' && !engine?.available) {
+          throw new ApiError(503, 'model_not_configured', 'The server has not configured a model provider.');
+        }
         let remainingStageEvents = 8;
-        const emitStage = (stage) => {
-          if (streaming && !controller.signal.aborted && Object.hasOwn(PROGRESS, stage) &&
-              remainingStageEvents > 0 && res.writableLength < 32_768) {
+        const seen = new Set();
+        const emitStage = (raw) => {
+          const stage = researchRequested ? researchStage(raw) : raw;
+          const messages = researchRequested ? RESEARCH_PROGRESS : PROGRESS;
+          if (streaming && !controller.signal.aborted && Object.hasOwn(messages, stage) &&
+              (!researchRequested || !seen.has(stage)) && remainingStageEvents > 0 && res.writableLength < 32_768) {
+            seen.add(stage);
             remainingStageEvents--;
-            sendEvent(res, 'stage', {stage, message: PROGRESS[stage]});
+            sendEvent(res, 'stage', {stage, message:messages[stage]});
           }
         };
-        const streamRequested = req.url === '/api/chat/stream';
+        const streamRequested = req.url === '/api/chat/stream' || researchRequested;
         if (streamRequested) {
           startStream(res);
           streaming = true;
@@ -205,13 +247,46 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
           }, timeoutMs);
         });
         running = true;
-        const task = Promise.resolve().then(() => engine.ask(question, { signal: controller.signal, ...(streamRequested ? {onProgress: emitStage} : {}) }))
-          .finally(() => { active -= 1; });
+        const task = Promise.resolve().then(() => {
+          if (request.mode === 'replay') {
+            emitStage('tool:country_coverage');
+            return runReplay(request.replayId, {signal:controller.signal});
+          }
+          return engine.ask(request.question, {signal:controller.signal,
+            ...(request.assumptions ? {assumptions:request.assumptions} : {}),
+            ...(streamRequested ? {onProgress:emitStage} : {})});
+        }).finally(() => { active -= 1; });
         const result = await Promise.race([task, deadline]);
         if (!result || typeof result.answer !== 'string' || !result.answer.trim() || result.answer.length > MAX_ANSWER) {
           throw new ApiError(502, 'invalid_agent_response', 'The model did not return a usable answer.');
         }
-        const body = { answer: result.answer, evidence: cleanEvidence(result.evidence), mode: 'agent' };
+        const body = {answer:result.answer, evidence:cleanEvidence(result.evidence),
+          mode:request.mode === 'replay' ? 'replay' : 'agent'};
+        if (researchRequested) {
+          if (!body.evidence.length) throw new ApiError(502, 'no_evidence', 'No verifiable evidence was returned.');
+          if (!controller.signal.aborted) {
+            // Data becomes visible only after engine validation and optional model review.
+            if (!seen.has('auditing_provenance')) sendEvent(res, 'stage', {
+              stage:'auditing_provenance', message:RESEARCH_PROGRESS.auditing_provenance,
+            });
+            const snapshots = Array.isArray(result.evidence) ? result.evidence.slice(0,12).flatMap((item) => {
+              const hash = item?.details?.editionSha256;
+              if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) return [];
+              if (!body.evidence.some((reference) => reference.url === item.url)) return [];
+              return [{snapshot_id:hash,source:item.url,hash}];
+            }) : [];
+            sendEvent(res, 'snapshot', {evidence:body.evidence, snapshots});
+            sendEvent(res, 'stage', {stage:'synthesizing', message:RESEARCH_PROGRESS.synthesizing});
+            const chars = Array.from(body.answer);
+            for (let i = 0; i < chars.length; i += 240) {
+              if (res.destroyed || controller.signal.aborted) break;
+              sendEvent(res, 'delta', {text:chars.slice(i,i+240).join('')});
+            }
+            if (!controller.signal.aborted) sendEvent(res, 'done', {...body,reportId:randomUUID()});
+          }
+          if (!res.destroyed && !res.writableEnded) res.end();
+          return;
+        }
         if (streaming) {
           // Finalization always follows verification, regardless of the model provider.
           if (!controller.signal.aborted) {

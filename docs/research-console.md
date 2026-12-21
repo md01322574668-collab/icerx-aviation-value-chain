@@ -177,3 +177,20 @@ deployments private unless you have added operator authentication and spending
 limits. If the optional release workflow has been approved and installed, an exact `vX.Y.Z` tag triggers image builds; validate CI on the commit
 before tagging. The three service images are separate and are tagged by
 release version, not overwritten under `latest`.
+
+## Evidence streaming v3
+
+The compatible `POST /api/chat` and `POST /api/chat/stream` endpoints are still
+available. `POST /api/research/stream` adds an explicit live/replay selection.
+The v3 wire contract emits status, source snapshots or references, report
+deltas, and a terminal result. For live questions, report text is buffered
+until tool evidence and any configured review have passed. Streamed text
+represents an approved report, not speculative tokens or internal reasoning.
+Replay must be requested explicitly and uses the same checked-in national
+data as the public static site. A configuration or provider failure never
+switches to replay by itself.
+
+Operator-supplied scenario assumptions are independently validated and kept
+separate from measured data. The economics and sensitivity tools do not scrape a
+real route or infer an airline's actual costs. For the request shape and model
+configuration examples, see [Agent operation](../agent/README.md).

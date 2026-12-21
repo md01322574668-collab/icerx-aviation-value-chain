@@ -170,3 +170,51 @@ export function markdownReport(report: Report): string {
     '\nNational inventory coverage only. Not flight, traffic, safety, or operational data.\n',
   ].join('\n');
 }
+
+export type Economics = {
+  schema_version: '1'; scenario: 'aggregate_cost_sensitivity'; currency: 'USD' | 'EUR' | 'CNY'; unit_revenue: number;
+  provenance: {source_mode: 'illustrative_example' | 'operator_assumptions'; observed: false; methodology: string; limitations: string[]};
+  nodes: {id: string; label_en: string; label_zh: string}[];
+  links: {source: string; target: string; value: number}[];
+  allocation: {id: string; label_en: string; label_zh: string; share_bp: number; baseline_value: number; stressed_value: number}[];
+  sensitivity: {fuel_shock_bp: number; additional_cost: number; baseline_margin: number; stressed_margin: number};
+};
+export function parseEconomics(data: unknown): Economics {
+  const d = obj(data);
+  const p = obj(d?.provenance);
+  const v = obj(d?.sensitivity);
+  const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+  const enZh = (r: Record<string, unknown>) => string(r.label_en) && string(r.label_zh);
+  const costIds = ['fuel', 'aircraft_finance', 'infrastructure', 'maintenance', 'distribution', 'carrier_ops', 'residual_margin'];
+  if (!d || d.schema_version !== '1' || d.scenario !== 'aggregate_cost_sensitivity' ||
+      !['USD','EUR','CNY'].includes(String(d.currency)) || !finite(d.unit_revenue) || d.unit_revenue <= 0 ||
+      !p || p.observed !== false || (p.source_mode !== 'illustrative_example' && p.source_mode !== 'operator_assumptions') ||
+      !string(p.methodology) || !strings(p.limitations) || !p.limitations.length ||
+      !v || !finite(v.fuel_shock_bp) || !finite(v.additional_cost) || !finite(v.baseline_margin) || !finite(v.stressed_margin) ||
+      !Array.isArray(d.nodes) || d.nodes.length !== 8 || !Array.isArray(d.links) || d.links.length !== 7 ||
+      !Array.isArray(d.allocation) || d.allocation.length !== 7) throw new Error('economics_contract');
+  const nodes = new Set<string>();
+  for (const item of d.nodes as unknown[]) {
+    const n = obj(item);
+    if (!n || !string(n.id) || ![...costIds,'unit_revenue'].includes(n.id) || nodes.has(n.id) || !enZh(n)) throw new Error('economics_node');
+    nodes.add(n.id);
+  }
+  const byTarget = new Map<string, number>();
+  for (const item of d.links as unknown[]) {
+    const l = obj(item);
+    if (!l || l.source !== 'unit_revenue' || !string(l.target) || !costIds.includes(l.target) ||
+        byTarget.has(l.target) || !finite(l.value) || l.value < 0) throw new Error('economics_link');
+    byTarget.set(l.target, l.value);
+  }
+  const bins = new Set<string>();
+  let shares = 0;
+  for (const item of d.allocation as unknown[]) {
+    const a = obj(item);
+    if (!a || !string(a.id) || bins.has(a.id) || !enZh(a) || !positive(a.share_bp) ||
+        !finite(a.baseline_value) || byTarget.get(a.id) !== a.baseline_value ||
+        !finite(a.stressed_value)) throw new Error('economics_allocation');
+    bins.add(a.id); shares += a.share_bp;
+  }
+  if (shares !== 10_000 || Math.abs([...byTarget.values()].reduce((a,n)=>a+n,0)-d.unit_revenue) > 0.005) throw new Error('economics_balance');
+  return d as unknown as Economics;
+}

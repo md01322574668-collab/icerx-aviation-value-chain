@@ -1,0 +1,17 @@
+.graph-chart {position:absolute;inset:0;width:100%;height:100%;}
+.graph-node {z-index:1;}
+.graph-chart > div {overflow:visible!important;}
+#chain-provenance-card:focus,#scenario-source:focus {outline:2px solid var(--focus);outline-offset:3px;}
+.chain-scenario {border-top:1px solid var(--line);padding-top:13px;}
+.scenario-notice {padding:9px 11px;margin:8px 0 12px;border-left:3px solid var(--pill);background:var(--pill-bg);color:var(--pill);font-size:.86rem;}
+.scenario-chart {width:100%;height:310px;border:1px solid var(--line);border-radius:10px;background:var(--well);margin-top:8px;}
+.scenario-note {color:var(--weak);font-size:.85rem;margin-top:9px;}
+.scenario-table th .quiet {text-align:left;min-height:33px;padding:2px;}
+.scenario-table th .quiet[aria-pressed=true] {color:var(--accent);background:var(--accent-surface);}
+.scenario-source-label {color:var(--accent);font-weight:700;margin:5px 0;}
+#chain-detail .quiet {font-size:.78rem;min-height:34px;padding-left:0;}
+.chain-list .quiet {padding-left:0;min-height:33px;}
+.stream-preview {background:var(--well);border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:9px;}
+.stream-preview pre {font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto;margin:.3rem 0 0;}
+@media (max-width:385px) {.scenario-chart {height:280px;}}
+@media print {.stream-preview {display:none!important;}}

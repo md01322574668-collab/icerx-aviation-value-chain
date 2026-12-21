@@ -1,5 +1,14 @@
 # Changelog
 
+## v3 review iteration
+
+- Decompose the browser terminal and load chart code only when needed. Separate
+  the sourced relationship map from hypothetical economics.
+- Add explicit live/replay research SSE and scenario-only commercial skills.
+  Report deltas are emitted only after evidence checks and optional review.
+- Keep one path to tests and issue templates; clarify Python compatibility
+  warnings, bilingual operations, reviewer acceptance and release boundaries.
+
 ## Research terminal overhaul
 
 - Add a no-key front end with a frozen 16-country public snapshot, a seven-stage

@@ -1,7 +1,7 @@
 # ICERX Aviation web terminal
 
-The web terminal is a dependency-light Vite + TypeScript app. It uses a renderer,
-two bundled JSON artifacts and, optionally, the same-origin Pi Agent endpoint.
+The terminal uses Vite, vanilla TypeScript and separately lazy-loaded Apache
+ECharts SVG renderers. Run it against the bundled data without a model key:
 
 ```sh
 npm ci
@@ -9,42 +9,56 @@ npm test
 npm run dev
 ```
 
-The root page loads the frozen OurAirports **national aggregates** from
-`public/demo/coverage.json`, not individual records. Compare up to six of the
-bundled 16 countries, choose a metric, and check its exact table values. The
-frozen edition, source retrieval timestamp, original CSV SHA-256 and import
-audit are always visible in the provenance inspector. The audit describes the
-original full intake, not just this public subset. The qualitative graph reads
-`public/demo/value-chain.json`. Its seven stages and equal-width links are a
-relationship framework, not a flow diagram or financial estimates.
+## Views and provenance
 
-## No-key replay and live research
+- **National coverage** compares up to six of the 16 countries in the frozen
+  OurAirports aggregate artifact at `public/demo/coverage.json`. The exact
+  data table remains available alongside the chart. The inspector shows the
+  source timestamp, original file checksum and full-intake audit, not just
+  the published country subset.
+- **Qualitative value-chain map** reads `public/demo/value-chain.json`.
+  Seven stages and equal-width links represent documented qualitative
+  relationships, not amounts or relative strength. Native stage buttons
+  and the relationship list work from a keyboard and remain available if
+  the ECharts module or renderer cannot load. Select a stage or relationship
+  to see its specific source notes.
+- **Illustrative allocation** is separate from the qualitative map. Its Sankey
+  reads the Python-generated `public/demo/economics.json`. Widths express a
+  hypothetical baseline accounting allocation only, not actual fares,
+  airline financials or estimates drawn from IATA. The table distinguishes
+  baseline and stressed values; the inspector explains every assumption.
+  This screen is read-only. Custom operator inputs are supported by the data
+  API, not by the static chart.
+- **Research** keeps deterministic no-key replay separate from live Pi Agent
+  calls. Replay reads the local coverage edition; it makes no model call or
+  live research API call. A configured Pi Agent can stream public workflow
+  milestones, preliminary cited evidence and plain-text draft output from
+  `POST /api/research/stream`. The previous `POST /api/chat/stream` is retried
+  only when the new route returns 404 or 405. An error never swaps modes.
+  Reports export Markdown or JSON, or print to PDF in a browser. Draft
+  output is not exported as a final report.
 
-No-key replay runs only on the bundled artifacts. It formats selected aggregates
-or explains the declared methodology; it never sends the question to a model.
-The Pi Agent tab is separate and uses `POST /api/chat/stream`. The stream
-contains explicit workflow stages followed by a result or a typed failure.
-Errors never silently switch modes. Mobile devices show the same country data,
-chart and provenance; the relationship diagram scrolls within its frame, and
-the relationship list is also available as text.
+The app publishes no individual sites, flight positions, routes, operational
+information, passenger traffic or safety assessments. The underlying source
+audit and references are available without implying complete country coverage.
 
-The Vite development and preview servers proxy `/api` to `127.0.0.1:8787`
-without changing Origin/Host behavior. Consult the root documentation for
-configuring Pi Agent. Export rendered reports in Markdown or JSON, or save a
-PDF through your browser's **Print / PDF** dialog. The exports mark replay and
-actual Agent results differently.
-
-## Static preview under a project subpath
+## Static project path
 
 ```sh
 VITE_BASE_PATH=/icerx-aviation-value-chain/ VITE_STATIC_PREVIEW=1 npm run build
 ```
 
-Deploy the generated `dist/` to that exact path. Demo files and static code
-respect the Vite base; `VITE_STATIC_PREVIEW=1` disables the Agent health check
-and live submission. For a same-origin native/Compose build, omit both variables
-so the app mounts at `/` and can connect to `/api`. Do not place keys in Vite
-environment variables.
+Serve `dist/` under that exact prefix. Demo files and code chunks respect the
+Vite base. Static preview disables the health probe and live submission.
+For same-origin native/Compose use omit both variables and configure the Node
+Agent, proxied at `/api`. Do not put secrets in Vite variables.
 
-The project intentionally exposes no aircraft locations, individual facilities,
-routes, traffic, safety assessments, operational information or financial flows.
+## Source layout
+
+- `src/main.ts` wires startup without embedding business views.
+- `src/state/`, `src/api/`, and `src/ui/` hold shared state, validated
+  transport boundaries and small DOM/formatting helpers.
+- `src/components/` contains independent view controllers and evidence
+  rendering.
+- `src/charts/` registers only Graph or Sankey, Tooltip and SVG. Chart runtime
+  chunks load when the corresponding view is opened, not on initial coverage.

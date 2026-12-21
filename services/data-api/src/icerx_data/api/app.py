@@ -1,12 +1,14 @@
 """FastAPI entry point for aggregate indicators (no airport-level endpoints)."""
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
 from icerx_data.domain.coverage import CoverageReport, Sort, compare, coverage_csv, normalize_country, select
 from icerx_data.providers.ourairports import Repository, SourceFailure, default_repository
 
+from icerx_data.domain.economics import EconomicsInputs, EconomicsScenario, calculate_economics
+from icerx_data.domain.providers_status import ProviderCapabilities, provider_capabilities
 from icerx_data.domain.value_chain import ValueChain, civilian_value_chain
 from icerx_data.providers.world_bank import HistoricalSourceError, PassengerHistory, WBPassengerProvider
 from icerx_data.snapshots.archive import ArchiveUnavailable, EditionComparison, EditionDetail, EditionIndex
@@ -44,7 +46,9 @@ def create_app(repository: Repository | None = None, passengers: WBPassengerProv
     def index():
         return {"docs": "/docs", "country_coverage": "/v1/countries",
                 "csv": "/v1/countries.csv", "value_chain": "/v1/value-chain",
-                "archive": "/v1/snapshots", "annual_passengers": "/v1/annual/passengers", "disclaimer": DISCLAIMER}
+                "archive": "/v1/snapshots", "annual_passengers": "/v1/annual/passengers",
+                "economics": "/v1/scenarios/economics", "providers": "/v1/providers",
+                "disclaimer": DISCLAIMER}
 
     @app.get("/healthz")
     def health():
@@ -77,6 +81,19 @@ def create_app(repository: Repository | None = None, passengers: WBPassengerProv
         except HistoricalSourceError as exc:
             raise HTTPException(503, "Historical World Bank series unavailable.",
                                 headers={"Retry-After": "300"}) from exc
+
+    @app.get("/v1/providers", response_model=ProviderCapabilities)
+    def providers():
+        """Capabilities only; this route never makes upstream calls."""
+        return provider_capabilities()
+
+    @app.get("/v1/scenarios/economics", response_model=EconomicsScenario)
+    def economics(request: Request, inputs: Annotated[EconomicsInputs, Query()]):
+        """Hypothetical cost allocation and fuel sensitivity; no upstream data or write side effects."""
+        names = [name for name, _ in request.query_params.multi_items()]
+        if len(names) != len(set(names)):
+            raise HTTPException(422, "Duplicate assumption parameters are not accepted.")
+        return calculate_economics(inputs)
 
     @app.get("/v1/value-chain", response_model=ValueChain)
     def value_chain():

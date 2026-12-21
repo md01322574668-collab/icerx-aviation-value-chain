@@ -42,3 +42,17 @@ economy, not passenger totals at the country's airports. Null years stay null,
 and revisions or year coverage may differ by economy. It is not blended into
 OurAirports coverage, or automatically substituted for a missing directory
 result.
+
+## Hypothetical economics and weather scope
+
+The scenario calculator keeps operator assumptions separate from observations.
+Its illustrative allocation uses deliberately hypothetical input shares, labelled
+`observed: false`; it is **not** a global 2025 IATA ticket split, a carrier
+income statement, or a forecast. Allocation, rounding and fuel sensitivity are
+deterministic and bounds-checked. Negative modeled margin is kept as a number,
+not plotted as a fictitious positive flow.
+
+The provider status distinguishes unsupported operational weather from failed or
+missing dataset requests. This terminal does not publish airport operating
+conditions or fuse weather with real hub scenarios. NOAA METAR placeholders
+are not bundled or used as a live fallback.

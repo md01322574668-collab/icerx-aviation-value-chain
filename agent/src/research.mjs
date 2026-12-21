@@ -57,7 +57,7 @@ function numeric(value, min = 0, max = Number.MAX_SAFE_INTEGER, integer = true) 
   return value;
 }
 
-async function readJson(response) {
+export async function readAggregateJson(response) {
   if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "")) {
     throw new Error("Aggregate endpoint returned no usable report");
   }
@@ -86,7 +86,7 @@ async function readJson(response) {
   }
 }
 
-function sanitizedReport(payload, requested) {
+export function validateCoverageReport(payload, requested) {
   const source = payload?.source;
   if (!MODES.has(payload?.mode) || !APPROVED_EDITIONS.has(source?.url) ||
       typeof source?.acquired_at !== "string" ||
@@ -208,7 +208,7 @@ export function makeResearchTools({ dataBase, signal, fetchImpl = globalThis.fet
           const response = await fetchImpl(url, {
             method: "GET", headers: { Accept: "application/json" }, redirect: "error", signal: requestSignal,
           });
-          report = sanitizedReport(await readJson(response), national);
+          report = validateCoverageReport(await readAggregateJson(response), national);
           if (selectedEdition !== null && selectedEdition !== report.provenance.sha256) {
             return result({ status: "unavailable",
               message: "The inventory edition changed during this request. Do not combine results across editions; retry the complete comparison together." });
@@ -272,8 +272,9 @@ const SKILLS = [
   "snapshot-provenance",
 ];
 
-export function loadSkillInstructions() {
-  return SKILLS.map((name) => {
+export function loadSkillInstructions({commercial = false} = {}) {
+  const names = commercial ? [...SKILLS, "route-economics", "disruption-impact"] : SKILLS;
+  return names.map((name) => {
     const raw = readFileSync(new URL(`../skills/${name}/SKILL.md`, import.meta.url), "utf8");
     const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(raw);
     if (!match || raw.length > 12_000 || !match[1].split(/\r?\n/).includes(`name: ${name}`)) {

@@ -1,12 +1,26 @@
 # ICERX 航空价值链研究终端
 
-[English](../README.md) · [数据口径](../DATA.md) · [模型与部署](research-console.md)
+![ICERX Aviation Value Chain](assets/icerx-terminal.svg)
 
-从可核查的公开数据出发：对比同一版目录的国家级民航基础设施收录情况，浏览产业链角色与依赖，以及用自带的大模型进行有证据的研究问答。
+[English](../README.md) · [在线免 Key 演示](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [数据口径](../DATA.md) · [模型与部署](research-console.md) · [送审清单](reviewer-checklist.md)
 
-## 免 Key 体验
+ICERX 是一个以证据为先的开源民航研究工具。它能对比同一版公开目录里的国家级民航基础设施收录情况、浏览航空产业链环节，或使用自带的大模型提出有明确数据口径的问题。每个数字都应能说明来源、版本和统计边界。
 
-安装 Node.js 24 后，在仓库根目录执行：
+![真实界面：国家目录覆盖及同版证据](assets/coverage-v3.png)
+
+[查看标明假设口径的桑基图实拍](assets/illustrative-sankey-v3.png)。两张图均来自免 Key 界面，不是模型生成或实时输出。
+
+## 体验方式
+
+| 模式 | 数据与能力 | 限制 |
+| --- | --- | --- |
+| 公开演示 / 本地免 Key | 16 国真实冻结版、关系图、证据检查、可复现回放与导出 | 不向模型发送请求，不展示实时数据 |
+| 完整研究终端 | 自带模型、Pi Agent、受限技能、国家级聚合 API | 不提供具体机场实时运行状态和飞行决策信息 |
+| 本地 MCP | 只读国家级工具，经标准输入输出接入支持 MCP 的客户端 | 不执行命令，也不能访问任意 URL 或文件 |
+| 快照与命令行 | 比较实际归档的两个目录版本；保留缺失值 | 目录变化不等于实际设施或客流变化 |
+| 商业情景 | 对用户明确给出的成本结构和油价假设做定量试算 | 假设不是观测，不代表 IATA 票价分账或个别企业利润 |
+
+安装 Node.js 24 后，在仓库根目录运行：
 
 ```sh
 npm --prefix web ci
@@ -14,14 +28,77 @@ npm --prefix web run build
 npm --prefix web run preview
 ```
 
-打开命令输出的本地地址。免 Key 模式使用真实的 OurAirports 冻结版，包含 16 个国家；回放不是实时模型回答。图谱展示 7 个产业环节的定性依赖，线条不代表利润、客流或金额。
+打开命令输出的本地地址。首次构建需下载依赖。Linux/macOS 也可执行
+`./scripts/demo.sh`。公开 Pages 和本地冻结版都不需要密钥。
 
-## 完整研究环境
+## 启动完整研究环境
 
-使用 `docker compose -f deploy/compose.yml up --build --wait`，访问 `http://127.0.0.1:8080`。首次构建需要下载依赖，不承诺固定启动耗时。需要实时问答时，复制示例配置并在服务端设置自己选用的模型和密钥；默认单模型，复核模型可选。浏览器只展示可核查的处理阶段、结果和引用，不显示模型私有推理。
+使用 Docker Compose 2.24+：
 
-也可以将 `npm --prefix agent run mcp` 作为本地 MCP 服务器接入客户端。MCP 使用只读国家级聚合工具，单独运行时不需要 LLM 密钥；查询数据仍需要启动 FastAPI。
+```sh
+docker compose -f deploy/compose.yml up --build --wait
+```
 
-## 哪些结论不能得出
+打开 `http://127.0.0.1:8080`。首次构建下载依赖，不承诺固定启动耗时。
+容器默认仅向本机发布前端端口；模型和数据服务留在内部网络。
+如需模型问答，先复制 `.env.example` 为 `.env`，复制
+`agent/config/research.example.json` 为 `agent/config/research.local.json`。
+JSON 里选择供应商、模型和风格，密钥只放在服务端环境。默认一个研究模型，
+也可增加独立复核模型。兼容端点需要支持工具调用，建议先用已知可用的小问题验收。
 
-国家级目录收录数、定期服务标记，与实际航班数、旅客吞吐量、运行状态或机场安全并不是同一概念。快照比较反映目录两个版本之间的变化，不代表真实世界设施变化。定性产业图不是财务模型；没有来源的数据不补编、不估算。
+不使用 Docker 时，开三个终端：
+
+```sh
+# 终端 1：数据服务
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+uvicorn icerx_data.api.app:app --host 127.0.0.1 --port 8000
+
+# 终端 2：Node Agent（先配置模型或只测回放）
+npm --prefix agent ci
+npm --prefix agent start
+
+# 终端 3：页面
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+Windows 使用对应的 `.venv\Scripts\Activate.ps1`。浏览器只显示可核对的阶段和证据，
+不展示模型内部推理。运行模型的进度与已验证之后的报告文本分开发送；
+上游失败不会自动返回一份看似实时的回放报告。
+
+## 数据、快照与命令行
+
+```sh
+aviation-value-chain --country AU --country CA --sort listed --json
+curl 'http://127.0.0.1:8000/v1/countries.csv?country=AU&country=CA'
+```
+
+Python API 提供国别目录覆盖、定性产业链以及单独口径的 World Bank 年度承运人客运指标。
+`GET /v1/value-chain` 的关系线不代表金额、客流或利润。`GET /v1/scenarios/economics`
+的定量试算则必须读取假设标签。生产快照归档需明确设置
+`ICERX_AVIATION_ARCHIVE`；Compose 会保存在命名卷里。快照哈希用于识别输入版本，
+不是签名，也不是对原始数据真实性的担保。参考 [数据用途与限制](../DATA.md)。
+
+旧的根目录 Python 导入仍可用，但会发出 `DeprecationWarning`，计划在 Python
+包 2.0 移除；请改用 `icerx_data` 下的模块。命令行名称目前不变。
+
+## MCP、测试与贡献
+
+运行 `npm --prefix agent ci` 后，本地 MCP 客户端可将 `node` 设为命令，
+把 `agent/src/mcp-server.mjs` 的绝对路径作为参数，并启动数据服务。
+MCP 本身不读取模型密钥，默认仅提供受限国家级读工具。
+
+```sh
+python -m pip install -e '.[test]'
+python -m pytest -q
+npm --prefix agent test
+npm --prefix web test
+npm --prefix web run build
+```
+
+[送审清单](reviewer-checklist.md)提供固定的加拿大／澳大利亚对比案例与本地模型复验步骤。
+新增技能请说明可核对的来源、计量单位、数据边界和失败行为，详见
+[贡献指南](../CONTRIBUTING.md)。访问 [维护路线图](maintainer-roadmap.md)
+了解还未发布的增强内容。源码采用 [MIT 许可证](../LICENSE)，上游数据遵循各自的使用条款。

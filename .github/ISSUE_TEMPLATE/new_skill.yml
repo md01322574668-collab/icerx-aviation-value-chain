@@ -1,0 +1,24 @@
+name: Propose a research skill
+description: Suggest a bounded, evidence-backed aviation research capability
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and use case
+      description: What can a reviewer verify with this skill?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources, units and reuse terms
+      description: List authoritative public sources and what each can and cannot measure. Clearly label any hypothetical assumptions.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Proposed tests and guardrails
+      description: Include missing data, scope, and failure cases. Do not include credentials, private records or live operational instructions.
+    validations:
+      required: true

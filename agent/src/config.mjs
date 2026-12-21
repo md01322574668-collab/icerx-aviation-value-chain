@@ -5,7 +5,7 @@ export const STYLES = Object.freeze({
   analyst: 'Lead with the result, then explain the comparison and its material limitations.',
   briefing: 'Write a short executive briefing. Separate key findings from caveats.',
 });
-const PROVIDERS = new Set(['openai', 'anthropic', 'google', 'openrouter', 'openai-compatible']);
+const PROVIDERS = new Set(['openai', 'anthropic', 'google', 'openrouter', 'openai-compatible', 'deepseek', 'ollama']);
 const profileName = /^[a-z][a-z0-9_-]{0,39}$/;
 const keyName = /^AVIATION_[A-Z0-9_]*API_KEY$/;
 
@@ -33,10 +33,19 @@ export function resolveResearchConfig(input, env = process.env) {
       ['provider', 'model', 'apiKeyEnv', 'baseURL']);
     if (!PROVIDERS.has(provider)) fail('model provider', 'unsupported provider');
     if (typeof model !== 'string' || !/^[\w.\-/:]{1,160}$/.test(model)) fail('model', 'invalid model ID');
-    if (typeof apiKeyEnv !== 'string' || !keyName.test(apiKeyEnv)) {
+    if (provider === 'ollama') {
+      if (apiKeyEnv !== undefined) fail('apiKeyEnv', 'named Ollama uses no operator credential');
+    } else if (typeof apiKeyEnv !== 'string' || !keyName.test(apiKeyEnv)) {
       fail('apiKeyEnv', 'use an AVIATION_*API_KEY environment variable name, not a key value');
     }
-    if (provider === 'openai-compatible') {
+    if (provider === 'ollama' && baseURL !== undefined) {
+      let parsed;
+      try { if (typeof baseURL === 'string') parsed = new URL(baseURL); } catch {}
+      if (!parsed || !['http:','https:'].includes(parsed.protocol) ||
+          !['localhost','127.0.0.1','[::1]'].includes(parsed.hostname) ||
+          !['/v1','/v1/'].includes(parsed.pathname) || parsed.username || parsed.password ||
+          parsed.search || parsed.hash) fail('baseURL', 'named Ollama requires a loopback /v1 endpoint');
+    } else if (provider === 'openai-compatible') {
       let parsed;
       try { if (typeof baseURL === 'string') parsed = new URL(baseURL); } catch {}
       if (!parsed || !(parsed.protocol === 'https:' || (parsed.protocol === 'http:' &&
@@ -44,7 +53,7 @@ export function resolveResearchConfig(input, env = process.env) {
         parsed.username || parsed.password || parsed.search || parsed.hash) {
         fail('baseURL', 'expected HTTPS or loopback HTTP without credentials, query or fragment');
       }
-    } else if (baseURL !== undefined) fail('baseURL', 'only openai-compatible accepts a custom URL');
+    } else if (baseURL !== undefined) fail('baseURL', 'only openai-compatible or loopback Ollama accepts a custom URL');
     table.set(name, { provider, model, apiKeyEnv, modelBase: baseURL });
   }
   const roles = object(agents, 'agents', ['research', 'review']);
@@ -52,8 +61,8 @@ export function resolveResearchConfig(input, env = process.env) {
     const selected = table.get(roles[role]);
     if (!selected) fail(`agents.${role}`, 'expected a configured profile name');
     const {apiKeyEnv, ...model} = selected;
-    const apiKey = env[apiKeyEnv];
-    if (role === 'review' && !apiKey?.trim()) fail('agents.review', 'review key environment variable is missing');
+    const apiKey = apiKeyEnv ? env[apiKeyEnv] : undefined;
+    if (role === 'review' && model.provider !== 'ollama' && !apiKey?.trim()) fail('agents.review', 'review key environment variable is missing');
     return {...model, apiKey: apiKey?.trim() || undefined};
   }
   return {...modelFor('research'), style,

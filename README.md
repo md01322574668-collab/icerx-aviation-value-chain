@@ -6,12 +6,17 @@
 
 [![Verify](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[简体中文](docs/README.zh-CN.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md)
+[简体中文](docs/README.zh-CN.md) · [Live no-key demo](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [Reviewer checklist](docs/reviewer-checklist.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md)
 
 Explore a frozen edition of national civil aviation inventory, browse a qualitative
 industry value chain, or run evidence-backed questions with your own model. The
 tool never treats catalogued sites or scheduled-service flags as passenger traffic,
 actual flights, airport capacity, live operating status or safety measures.
+
+![Actual terminal: national coverage and source provenance for a frozen edition](docs/assets/coverage-v3.png)
+
+[See the labelled hypothetical Sankey screenshot](docs/assets/illustrative-sankey-v3.png).
+Both captures show the no-key app, not model output.
 
 ## Try the no-key terminal
 
@@ -29,7 +34,7 @@ On Windows or without Bash, run `npm --prefix web ci`,
 `npm --prefix web run build`, and `npm --prefix web run preview`.
 The 16-country edition is a **real, frozen aggregate dataset**; no model processes
 your question in demo mode. The industry dependency graph is **qualitative and
-unweighted**, not an estimate of payment flows or ticket margins.
+unweighted**, not an estimate of payment flows or ticket margins. Numerical scenario illustrations are opt-in and labelled as assumptions, not observed segment economics.
 
 ## Modes and architecture
 
@@ -50,8 +55,7 @@ flowchart LR
   Data -->|optional| Archive[SQLite edition archive]
 ```
 
-The Python data service lives in `services/data-api/`; the root install,
-CLI and legacy imports remain supported. `agent/` and `web/` are independent
+The Python data service lives in `services/data-api/`; the root install and CLI remain supported. Legacy root imports still work with a deprecation warning and are scheduled for removal in Python package 2.0; migrate to `icerx_data`. `agent/` and `web/` are independent
 Node packages. `deploy/` contains the reverse proxy and optional Compose setup.
 
 ### Run locally

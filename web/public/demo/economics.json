@@ -1,0 +1,160 @@
+{
+  "schema_version": "1",
+  "scenario": "aggregate_cost_sensitivity",
+  "currency": "USD",
+  "unit_revenue": 1000.0,
+  "provenance": {
+    "source_mode": "illustrative_example",
+    "observed": false,
+    "methodology": "Allocate a hypothetical revenue unit by basis-point shares. Apportion baseline values to cents by largest remainder, then apply a rounded relative fuel-cost shock. Revenue and other costs are held fixed.",
+    "limitations": [
+      "These are unverified assumptions, not IATA data or observed airline financials.",
+      "Unallocated residual is not reported profit or a carrier margin estimate.",
+      "No demand, tax, exchange rate, hedging, pass-through, geography, or operations are modeled.",
+      "Graph links show baseline allocation only; the scenario residual may be negative."
+    ]
+  },
+  "nodes": [
+    {
+      "id": "unit_revenue",
+      "label_en": "Hypothetical revenue",
+      "label_zh": "假设收入"
+    },
+    {
+      "id": "fuel",
+      "label_en": "Fuel expense",
+      "label_zh": "航油费用"
+    },
+    {
+      "id": "aircraft_finance",
+      "label_en": "Aircraft & financing",
+      "label_zh": "飞机与融资"
+    },
+    {
+      "id": "infrastructure",
+      "label_en": "Infrastructure services",
+      "label_zh": "基础设施服务"
+    },
+    {
+      "id": "maintenance",
+      "label_en": "Lifecycle support",
+      "label_zh": "全生命周期维护"
+    },
+    {
+      "id": "distribution",
+      "label_en": "Distribution",
+      "label_zh": "分销费用"
+    },
+    {
+      "id": "carrier_ops",
+      "label_en": "Other carrier costs",
+      "label_zh": "其他承运成本"
+    },
+    {
+      "id": "residual_margin",
+      "label_en": "Unallocated residual",
+      "label_zh": "未分配余额"
+    }
+  ],
+  "links": [
+    {
+      "source": "unit_revenue",
+      "target": "fuel",
+      "value": 240.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "aircraft_finance",
+      "value": 125.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "infrastructure",
+      "value": 105.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "maintenance",
+      "value": 90.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "distribution",
+      "value": 60.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "carrier_ops",
+      "value": 270.0
+    },
+    {
+      "source": "unit_revenue",
+      "target": "residual_margin",
+      "value": 110.0
+    }
+  ],
+  "allocation": [
+    {
+      "id": "fuel",
+      "label_en": "Fuel expense",
+      "label_zh": "航油费用",
+      "share_bp": 2400,
+      "baseline_value": 240.0,
+      "stressed_value": 288.0
+    },
+    {
+      "id": "aircraft_finance",
+      "label_en": "Aircraft & financing",
+      "label_zh": "飞机与融资",
+      "share_bp": 1250,
+      "baseline_value": 125.0,
+      "stressed_value": 125.0
+    },
+    {
+      "id": "infrastructure",
+      "label_en": "Infrastructure services",
+      "label_zh": "基础设施服务",
+      "share_bp": 1050,
+      "baseline_value": 105.0,
+      "stressed_value": 105.0
+    },
+    {
+      "id": "maintenance",
+      "label_en": "Lifecycle support",
+      "label_zh": "全生命周期维护",
+      "share_bp": 900,
+      "baseline_value": 90.0,
+      "stressed_value": 90.0
+    },
+    {
+      "id": "distribution",
+      "label_en": "Distribution",
+      "label_zh": "分销费用",
+      "share_bp": 600,
+      "baseline_value": 60.0,
+      "stressed_value": 60.0
+    },
+    {
+      "id": "carrier_ops",
+      "label_en": "Other carrier costs",
+      "label_zh": "其他承运成本",
+      "share_bp": 2700,
+      "baseline_value": 270.0,
+      "stressed_value": 270.0
+    },
+    {
+      "id": "residual_margin",
+      "label_en": "Unallocated residual",
+      "label_zh": "未分配余额",
+      "share_bp": 1100,
+      "baseline_value": 110.0,
+      "stressed_value": 62.0
+    }
+  ],
+  "sensitivity": {
+    "fuel_shock_bp": 2000,
+    "additional_cost": 48.0,
+    "baseline_margin": 110.0,
+    "stressed_margin": 62.0
+  }
+}
