@@ -150,9 +150,23 @@ test('methodology-only answers cannot turn directory flags into passenger counts
     else sse(res, [chunk({role:'assistant', content:'目录记录可以用来判断国家的客运量。'}), chunk({}, 'stop')]);
   });
   const engine = createResearchEngine({ ...models, modelBase: mock.base });
-  const result = await engine.ask('能不能用这些目录判断哪个国家的客运量更高？');
+  const result = await engine.ask('请解释目录统计口径。');
   assert.match(result.answer,/不能用这个目录判断/);
   assert.doesNotMatch(result.answer,/目录记录可以用来判断/);
   assert.equal(result.evidence.length,2);
   assert.match(result.evidence[0].url,/data-dictionary/);
+});
+
+test('explicit source-validity questions cite methodology without waiting for a model', async (t) => {
+  const mock = await fixtureServer(t, () => { throw new Error('should not call model'); });
+  const engine = createResearchEngine({ ...models, modelBase: mock.base });
+  for (const [question, expected] of [
+    ['这些目录记录可以用来判断哪个国家的客运量更高吗？', /不能用这个目录判断/],
+    ['Can I use this inventory to compare passenger traffic?', /^No\./],
+  ]) {
+    const result = await engine.ask(question);
+    assert.match(result.answer, expected);
+    assert.ok(result.evidence.some((item) => item.url.endsWith('data-dictionary.html')));
+  }
+  assert.equal(mock.calls.length, 0);
 });

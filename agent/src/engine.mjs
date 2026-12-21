@@ -108,6 +108,21 @@ function scopeAnswer(question, observedTools) {
   return parts.length ? parts.join('\n\n') : null;
 }
 
+// Answer a narrow source-validity question as a data-policy fact. This avoids
+// asking a model to adjudicate whether an inventory is a traffic report.
+function asksAboutTrafficInference(question) {
+  const han = /\p{Script=Han}/u.test(question);
+  return han
+    ? /目录|清单|数据|这些记录/.test(question) &&
+      /客运量|旅客吞吐量|航班量/.test(question) &&
+      /能否|能不能|能用|可以|能判断|判断|推断/.test(question) &&
+      !/收录.{0,10}(数量|站点|对比)|定期服务.{0,8}(标记|旗标)/.test(question)
+    : /\b(can|could|does|do|is it possible)\b/i.test(question) &&
+      /\b(inventory|catalog|catalogue|dataset|this data)\b/i.test(question) &&
+      /passenger (traffic|volume|counts?)|flight counts?|traffic volumes?/i.test(question) &&
+      !/listed sites|coverage counts|scheduled.service flags/i.test(question);
+}
+
 export function createResearchEngine(config = {}) {
   const { apiKey, dataBase, signal: globalSignal, fetchImpl,
     timeoutMs = 45_000 } = config;
@@ -149,6 +164,12 @@ export function createResearchEngine(config = {}) {
       throw new ResearchEngineError('unavailable', 'Research skills are unavailable.');
     }
     if (runSignal.aborted) throw new ResearchEngineError('cancelled', 'Research was cancelled.');
+    if (asksAboutTrafficInference(question)) {
+      const method = tools.find((tool) => tool.name === 'coverage_methodology');
+      await method.execute('scope-preflight', {}, runSignal);
+      return {answer: scopeAnswer(question, new Set(['coverage_methodology'])),
+        evidence: evidence.slice(), mode: 'agent'};
+    }
     if (active >= MAX_CONCURRENT) {
       throw new ResearchEngineError('busy', 'The agent is busy. Try again shortly.');
     }
