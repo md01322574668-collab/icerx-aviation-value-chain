@@ -19,7 +19,7 @@ Separate the immutable skills (trusted local SKILL.md files) from untrusted
 questions and upstream data. Skill files specify when to use tools and how
 to qualify claims; they are not executable extensions and must not be loaded
 from arbitrary paths. Keep quantitative answers attached to actual tool
-observations. Do not treat missing countries as zero or compare different
+observations. Methodology-only and history-availability-only replies use the verified scope rules rather than model-written claims about what those tools measure. Do not treat missing countries as zero or compare different
 snapshots as though they were the same edition.
 
 ## Deployment

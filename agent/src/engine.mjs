@@ -94,6 +94,20 @@ function requiredToolChoice(api) {
   return undefined;
 }
 
+// Scope limits are scientific invariants, not decisions for a model to improvise.
+function scopeAnswer(question, observedTools) {
+  if (observedTools.has('country_coverage')) return null;
+  const zh = /\p{Script=Han}/u.test(question);
+  const parts = [];
+  if (observedTools.has('coverage_methodology')) parts.push(zh
+    ? '不能用这个目录判断哪个国家的客运量更高。它统计的是符合收录口径的目录站点及其定期服务标记，不是旅客人次、实际航班量或机场吞吐能力。比较客运量须另找同一时期、口径一致的客运统计。'
+    : 'No. This inventory counts eligible listed sites and catalogued scheduled-service flags, not passengers, flights, traffic or operational capacity. Comparing passenger traffic requires a separate, consistently defined traffic source for the same period.');
+  if (observedTools.has('edition_availability')) parts.push(zh
+    ? '当前问答服务没有配置历史快照，不能比较年份或推断趋势。可比较同一版目录里的不同国家；已有两份归档 CSV 时，可用项目命令行核对版本差异。'
+    : 'This console has no archived editions configured, so it cannot infer year-to-year changes. Compare countries within one edition, or use the CLI to compare two archived CSV snapshots.');
+  return parts.length ? parts.join('\n\n') : null;
+}
+
 export function createResearchEngine(config = {}) {
   const { apiKey, dataBase, signal: globalSignal, fetchImpl,
     timeoutMs = 45_000 } = config;
@@ -120,7 +134,7 @@ export function createResearchEngine(config = {}) {
     let requests = 0;
     let toolLimitHit = false;
     let requestLimitHit = false;
-    let observedToolResult = false;
+    const observedTools = new Set();
     const evidence = [];
     const deadline = new AbortController();
     const runSignal = AbortSignal.any([...callerSignals, deadline.signal]);
@@ -163,7 +177,7 @@ export function createResearchEngine(config = {}) {
     });
     const unsubscribe = agent.subscribe((event) => {
       if (event.type === 'tool_execution_end' && !event.isError && ALLOWED_TOOLS.has(event.toolName)) {
-        observedToolResult = true;
+        observedTools.add(event.toolName);
       }
     });
     const stopAgent = () => agent.abort();
@@ -192,8 +206,9 @@ export function createResearchEngine(config = {}) {
       if (!message || message.stopReason !== 'stop') {
         throw new ResearchEngineError('model_failure', 'The configured model did not complete the response.');
       }
-      const answer = message.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
-      if (!answer || answer.length > MAX_ANSWER_CHARS || !observedToolResult || !evidence.length) {
+      const modelAnswer = message.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+      const answer = scopeAnswer(question, observedTools) ?? modelAnswer;
+      if (!answer || answer.length > MAX_ANSWER_CHARS || !observedTools.size || !evidence.length) {
         throw new ResearchEngineError('no_evidence', 'The model did not produce a usable, evidence-backed answer.');
       }
       return { answer, evidence: evidence.slice(), mode: 'agent' };

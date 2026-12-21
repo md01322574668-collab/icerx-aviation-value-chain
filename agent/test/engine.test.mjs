@@ -143,3 +143,16 @@ test('the global per-engine concurrency cap rejects before a third model request
   await Promise.all([first, second]);
   assert.equal(mock.calls.length, 2);
 });
+
+test('methodology-only answers cannot turn directory flags into passenger counts', async (t) => {
+  const mock = await fixtureServer(t, (res, _call, n) => {
+    if (n === 1) sse(res, [toolChunk('coverage_methodology', '{}'), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role:'assistant', content:'目录记录可以用来判断国家的客运量。'}), chunk({}, 'stop')]);
+  });
+  const engine = createResearchEngine({ ...models, modelBase: mock.base });
+  const result = await engine.ask('能不能用这些目录判断哪个国家的客运量更高？');
+  assert.match(result.answer,/不能用这个目录判断/);
+  assert.doesNotMatch(result.answer,/目录记录可以用来判断/);
+  assert.equal(result.evidence.length,2);
+  assert.match(result.evidence[0].url,/data-dictionary/);
+});
