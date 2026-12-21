@@ -39,6 +39,17 @@ curl 'http://127.0.0.1:8000/v1/countries?country=AU&country=CA&sort=listed'
 curl 'http://127.0.0.1:8000/v1/countries.csv?country=AU&country=CA' -o aviation-coverage.csv
 ```
 
+For an export that does not require a running server:
+
+```sh
+aviation-value-chain --country AU --country CA --csv > aviation-coverage.csv
+```
+
+Standalone CLI CSV appends provenance columns (cache mode, input SHA-256,
+acquisition time and the HTTP edition timestamp when available). Missing
+requested countries are reported on stderr rather than inserted as zero rows.
+Use `--json` for the full source metadata, audit and per-type breakdown.
+
 Swagger UI: <http://127.0.0.1:8000/docs>. Exports are country-level only.
 An absent country is listed in `missing_countries` in JSON, not returned with
 zero counts. CSV includes source fingerprint, retrieval time, and cache mode in
@@ -58,7 +69,9 @@ aviation-value-chain --compare-to archive/previous.csv --snapshot archive/curren
 
 Deltas measure **inventory changes**, not airport construction, closures, or
 traffic. Changes in coverage can come from edits, renamed records, or new
-contributors. An omitted country yields a missing status and null deltas.
+contributors. An omitted country yields a missing status and null deltas. Replace
+`--json` with `--csv` for a spreadsheet-ready comparison with both source
+fingerprints. Missing deltas appear as blank fields, distinct from zero.
 
 ## Source and cache
 

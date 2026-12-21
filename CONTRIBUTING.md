@@ -17,3 +17,15 @@ atomic cache. `airport_api` produces JSON and CSV; `aviation_value_chain` expose
 the CLI. Extend the fixture suite for parser or cache changes; verify that absent
 data is never presented as observed zero. Keep the response contract
 backward-compatible within `/v1` or propose a new major API version.
+
+## Release checklist
+
+- Run the offline suite before opening a PR. CI tests the declared Python
+  versions on Linux plus Python 3.12 on Windows.
+- Build the source distribution and wheel with `python -m build`.
+  Install the wheel in a clean environment and run `aviation-value-chain --help`
+  outside the checkout. CI checks this on Linux and Windows.
+- When source handling changes, use the manual **Verify** workflow to check
+  the live public source. Do not make pull-request checks depend on that service.
+- Update CHANGELOG.md for user-visible changes. Keep data units and CLI/API
+  compatibility within the current major version.

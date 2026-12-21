@@ -103,3 +103,53 @@ def test_cli_uses_snapshot_and_compare(tmp_path, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["after_mode"] == "local_snapshot" and result["changes"][0]["listed_delta"] == 0
     assert tmp_path.name not in str(result)
+
+
+def test_cli_coverage_csv_preserves_provenance_in_saved_file(tmp_path, capsys):
+    import csv
+    import hashlib
+    import io
+
+    f = tmp_path / "sample.csv"
+    f.write_bytes(CSV)
+    main(["--snapshot", str(f), "--country", "CA", "--country", "NZ", "--csv"])
+    output = capsys.readouterr()
+    row, = csv.DictReader(io.StringIO(output.out))
+    assert row["country"] == "CA" and row["listed_sites"] == "2"
+    assert row["source_sha256"] == hashlib.sha256(CSV).hexdigest()
+    assert row["source_mode"] == "local_snapshot"
+    assert row["source_acquired_at"] and not row["source_last_modified"]
+    assert "Not in snapshot: NZ" in output.err
+    assert str(f) not in output.out
+
+
+def test_cli_comparison_csv_distinguishes_missing_from_zero(tmp_path, capsys):
+    import csv
+    import io
+
+    left, right = tmp_path / "left.csv", tmp_path / "right.csv"
+    left.write_bytes(CSV)
+    right.write_bytes(CSV.replace(b"d,medium_airport,AU,no,DDD\n", b""))
+    main(["--snapshot", str(right), "--compare-to", str(left), "--csv"])
+    output = capsys.readouterr()
+    au, ca = csv.DictReader(io.StringIO(output.out))
+    assert (au["status"], au["listed_delta"]) == ("missing_after", "")
+    assert (ca["status"], ca["listed_delta"]) == ("comparable", "0")
+    assert au["before_sha256"] != ca["after_sha256"]
+    assert au["after_mode"] == "local_snapshot"
+    assert not output.err
+
+
+def test_cli_rejects_conflicting_formats():
+    with pytest.raises(SystemExit) as exc:
+        main(["--json", "--csv"])
+    assert exc.value.code == 2
+
+
+def test_csv_drops_nondate_http_metadata():
+    from airport_domain import CoverageReport, coverage_csv
+
+    snapshot = snapshot_from(CSV, modified="=untrusted header")
+    report = CoverageReport(source=snapshot.provenance, mode="live", audit=snapshot.audit,
+                            countries=snapshot.countries)
+    assert "untrusted header" not in coverage_csv(report, include_provenance=True)

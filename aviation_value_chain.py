@@ -1,9 +1,11 @@
 """Command-line entry point for country-level aviation coverage research."""
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from airport_domain import CoverageReport, compare, normalize_country, parse, select
+from airport_domain import (CoverageReport, compare, comparison_csv, coverage_csv,
+                            normalize_country, parse, select)
 from airport_provider import SourceFailure, default_repository, from_file
 
 
@@ -27,7 +29,9 @@ def main(argv=None):
     source.add_argument("--offline", action="store_true", help="Use cache only; no request upstream")
     source.add_argument("--refresh", action="store_true", help="Attempt an immediate source refresh")
     p.add_argument("--compare-to", type=Path, help="Compare a baseline local CSV to --snapshot or current data")
-    p.add_argument("--json", action="store_true")
+    fmt = p.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true")
+    fmt.add_argument("--csv", action="store_true", help="Write rows and source provenance as CSV")
     args = p.parse_args(argv)
     if not 1 <= args.limit <= 300:
         p.error("--limit must be between 1 and 300")
@@ -38,6 +42,9 @@ def main(argv=None):
         if args.compare_to:
             before = from_file(args.compare_to)
             changes = compare(before, snapshot, codes)[:args.limit]
+            if args.csv:
+                print(comparison_csv(changes, before.provenance, snapshot.provenance, mode), end="")
+                return
             if not args.json:
                 print("Snapshot churn only, not airport openings/closures or traffic changes.")
             print(json.dumps({"before": before.provenance.model_dump(mode="json"),
@@ -49,7 +56,11 @@ def main(argv=None):
                 raise ValueError("No listed non-closed records matched that country/filter")
             report = CoverageReport(source=snapshot.provenance, mode=mode, audit=snapshot.audit,
                                     countries=rows, missing_countries=missing)
-            if args.json:
+            if args.csv:
+                print(coverage_csv(report, include_provenance=True), end="")
+                if missing:
+                    print("Not in snapshot: " + ", ".join(missing), file=sys.stderr)
+            elif args.json:
                 print(report.model_dump_json(indent=2))
             else:
                 print(f"OurAirports: {mode}; acquired UTC {report.source.acquired_at.isoformat()}; "

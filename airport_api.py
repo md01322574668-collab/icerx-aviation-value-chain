@@ -1,12 +1,10 @@
 """FastAPI entry point for aggregate indicators (no airport-level endpoints)."""
-import csv
-import io
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response
 
-from airport_domain import CoverageReport, Sort, normalize_country, select
+from airport_domain import CoverageReport, Sort, coverage_csv, normalize_country, select
 from airport_provider import Repository, SourceFailure, default_repository
 
 DISCLAIMER = "Coverage and data quality indicators from OurAirports. Not traffic, safety, or operational data."
@@ -47,17 +45,10 @@ def create_app(repository: Repository | None = None):
         return get_report(country or [], sort, limit, offline)
 
     @app.get("/v1/countries.csv", response_class=Response)
-    def coverage_csv(country: CountryQuery = None, sort: Sort = "scheduled",
+    def export_csv(country: CountryQuery = None, sort: Sort = "scheduled",
                      limit: LimitQuery = 25, offline: bool = False):
         report = get_report(country or [], sort, limit, offline)
-        buf = io.StringIO()
-        headers = ["country", "listed_sites", "scheduled_sites", "scheduled_share_pct",
-                   "iata_coded_sites", "scheduled_status_missing", "invalid_iata_codes"]
-        out = csv.DictWriter(buf, fieldnames=headers, extrasaction="ignore", lineterminator="\n")
-        out.writeheader()
-        for row in report.countries:
-            out.writerow(row.model_dump())
-        return Response(buf.getvalue(), media_type="text/csv",
+        return Response(coverage_csv(report), media_type="text/csv",
                         headers={"X-Source-SHA256": report.source.sha256,
                                  "X-Source-Acquired-At": report.source.acquired_at.isoformat(),
                                  "X-Source-Mode": report.mode})

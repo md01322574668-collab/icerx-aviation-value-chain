@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import io
 import re
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -155,3 +156,54 @@ def compare(before: Snapshot, after: Snapshot, countries: list[str]) -> list[dic
                            "scheduled_flag_delta": None, "iata_coded_delta": None,
                            "scheduled_share_delta_pp": None})
     return output
+
+
+COVERAGE_COLUMNS = (
+    "country", "listed_sites", "scheduled_sites", "scheduled_share_pct",
+    "iata_coded_sites", "scheduled_status_missing", "invalid_iata_codes",
+)
+CHANGE_COLUMNS = (
+    "country", "status", "listed_delta", "scheduled_flag_delta",
+    "iata_coded_delta", "scheduled_share_delta_pp",
+)
+
+
+def _edition_columns(source: Provenance, prefix: str, mode: str) -> dict[str, str]:
+    # Only emit date-shaped upstream metadata, never arbitrary header text in cells.
+    modified = ""
+    if source.last_modified:
+        try:
+            modified = parsedate_to_datetime(source.last_modified).isoformat()
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return {
+        prefix + "mode": mode,
+        prefix + "sha256": source.sha256,
+        prefix + "acquired_at": source.acquired_at.isoformat(),
+        prefix + "last_modified": modified,
+    }
+
+
+def _csv_table(columns, rows, provenance):
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=(*columns, *provenance),
+                            extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({**row, **provenance})
+    return buffer.getvalue()
+
+
+def coverage_csv(report: CoverageReport, *, include_provenance: bool = False) -> str:
+    metadata = (_edition_columns(report.source, "source_", report.mode)
+                if include_provenance else {})
+    return _csv_table(COVERAGE_COLUMNS, (row.model_dump() for row in report.countries), metadata)
+
+
+def comparison_csv(changes: list[dict], before: Provenance, after: Provenance,
+                   after_mode: str) -> str:
+    metadata = {
+        **_edition_columns(before, "before_", "local_snapshot"),
+        **_edition_columns(after, "after_", after_mode),
+    }
+    return _csv_table(CHANGE_COLUMNS, changes, metadata)
