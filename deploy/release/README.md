@@ -1,11 +1,9 @@
-# Release workflow proposal
+# Tagged project releases
 
-The live GitHub Actions definitions are in `.github/workflows/`: verification
-and static Pages. `release.workflow.yml.example` is a deliberately inactive
-proposal for exact-version images and a GitHub Release. Do not install it in
-`.github/workflows/`, publish GHCR packages, or create a release tag without
-a separate decision about package visibility and release authorization.
+[GitHub Actions](../../.github/workflows/release.yml) builds the Web, Data and
+Agent images and publishes a GitHub Release after all pushes succeed. It
+publishes only exact version tags. The project release number is independent
+of the Python distribution version.
 
-Before enabling publication, validate the image contracts and reviewed commit
-through the existing CI. Repository/project version labels are independent of
-the Python package's compatibility schedule.
+See the [maintainer checklist](../../docs/release-readiness.md) for the Verify
+gate, first-publication permissions and anonymous pull checks.
