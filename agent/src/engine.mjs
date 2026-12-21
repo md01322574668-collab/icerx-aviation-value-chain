@@ -70,8 +70,11 @@ function modelRuntime({ provider, model, apiKey, modelBase }) {
       ? 'https://openrouter.ai/api/v1' : secureModelBase(modelBase);
     if (!baseUrl) return null;
     // No automatic catalogs, provider discovery, API-key lookup or fallback.
+    // The official DeepSeek endpoint uses the SDK's DeepSeek-format switch.
+    // Declare capability here so thinkingLevel 'off' emits thinking:disabled.
+    const isDeepSeek = new URL(baseUrl).origin === 'https://api.deepseek.com';
     const entry = { id: model, name: model, provider, baseUrl, api: 'openai-completions',
-      reasoning: false, input: ['text'], contextWindow: 16000, maxTokens: MAX_OUTPUT_TOKENS,
+      reasoning: isDeepSeek, input: ['text'], contextWindow: 16000, maxTokens: MAX_OUTPUT_TOKENS,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
     models.setProvider(createProvider({
       id: provider,
@@ -176,7 +179,7 @@ export function createResearchEngine(config = {}) {
   const available = Boolean(runtime && dataBase);
   let active = 0;
 
-  async function ask(question, { signal } = {}) {
+  async function ask(question, { signal, onProgress } = {}) {
     if (!available) throw new ResearchEngineError('unavailable', 'Pi Agent model is not configured.');
     if (typeof question !== 'string' || !question.trim() || question.length > QUESTION_LIMIT) {
       throw new ResearchEngineError('invalid_question', 'Question must contain 1 to 1,000 characters.');
@@ -207,7 +210,9 @@ export function createResearchEngine(config = {}) {
       throw new ResearchEngineError('unavailable', 'Research skills are unavailable.');
     }
     if (runSignal.aborted) throw new ResearchEngineError('cancelled', 'Research was cancelled.');
+    const progress = (stage) => { try { onProgress?.(stage); } catch { /* observability cannot affect research */ } };
     if (asksAboutTrafficInference(question)) {
+      progress('tool:coverage_methodology');
       const method = tools.find((tool) => tool.name === 'coverage_methodology');
       await method.execute('scope-preflight', {}, runSignal);
       return {answer: scopeAnswer(question, new Set(['coverage_methodology'])),
@@ -237,6 +242,7 @@ export function createResearchEngine(config = {}) {
           toolLimitHit = true;
           return { block: true, terminate: true, reason: 'Research tool budget exhausted.' };
         }
+        progress('tool:' + toolCall.name);
       },
     });
     const unsubscribe = agent.subscribe((event) => {
@@ -273,6 +279,7 @@ export function createResearchEngine(config = {}) {
         throw new ResearchEngineError('no_evidence', 'The model did not produce a usable, evidence-backed answer.');
       }
       if (reviewer && !scoped) {
+        progress('review');
         const toolResults = agent.state.messages
           .filter((m) => m.role === 'toolResult' && !m.isError && ALLOWED_TOOLS.has(m.toolName))
           .map((m) => ({tool: m.toolName, content: m.content.filter((c) => c.type === 'text').map((c) => c.text)}));

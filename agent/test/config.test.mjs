@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { loadResearchConfig, resolveResearchConfig } from '../src/config.mjs';
 
@@ -62,4 +63,18 @@ test('explicit config path is authoritative; malformed or missing files never fa
   assert.throws(() => loadResearchConfig(settings), {message: /invalid JSON/});
   writeFileSync(path, JSON.stringify(standard()));
   assert.equal(loadResearchConfig(settings).model, 'tool/model');
+});
+
+
+test('local Ollama and hosted DeepSeek examples resolve explicit compatible origins without default credentials', () => {
+  const profile = (name) => fileURLToPath(new URL('../config/research.' + name + '.example.json', import.meta.url));
+  const ollama = loadResearchConfig({AVIATION_RESEARCH_CONFIG:profile('ollama'), AVIATION_OLLAMA_API_KEY:'ollama'});
+  assert.equal(ollama.modelBase, 'http://127.0.0.1:11434/v1');
+  assert.equal(ollama.provider, 'openai-compatible');
+  assert.equal(ollama.apiKey, 'ollama');
+  assert.equal(ollama.reviewer, undefined);
+  const deepseek = loadResearchConfig({AVIATION_RESEARCH_CONFIG:profile('deepseek')});
+  assert.equal(deepseek.modelBase, 'https://api.deepseek.com');
+  assert.equal(deepseek.model, 'deepseek-flash');
+  assert.equal(deepseek.apiKey, undefined);
 });

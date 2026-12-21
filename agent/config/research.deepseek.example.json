@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "style": "analyst",
+  "models": {
+    "deepseek": {
+      "provider": "openai-compatible",
+      "model": "deepseek-flash",
+      "apiKeyEnv": "AVIATION_DEEPSEEK_API_KEY",
+      "baseURL": "https://api.deepseek.com"
+    }
+  },
+  "agents": {"research": "deepseek"}
+}

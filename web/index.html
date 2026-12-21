@@ -1,47 +1,132 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10242a">
-<title>Aviation · Research Console</title>
+<meta name="theme-color" content="#0b1417">
+<meta name="description" content="ICERX aviation research terminal: compare national inventory coverage, inspect source editions, and explore a qualitative value-chain map.">
+<title>ICERX | Aviation Research Terminal</title>
 <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
-<header><div class="masthead"><span>ICERX / RESEARCH DESK</span><span id="connection" role="status">Checking model connection…</span></div></header>
-<main>
-  <section aria-labelledby="desk-title">
-    <p class="eyebrow">01 / CIVIL AVIATION INVENTORY</p>
-    <h1 id="desk-title">Aviation research console</h1>
-    <p class="intro">Ask about national inventory coverage, compare countries in the same source edition, or check what the figures mean. This is not flight or passenger-traffic data.</p>
-    <form id="research">
-      <label for="question">Research question</label>
-      <textarea id="question" name="question" rows="4" placeholder="How does inventory coverage compare for Canada and Australia?" maxlength="1000" required></textarea>
-      <div class="actions">
-        <button id="ask" type="submit">Ask the research agent</button>
-        <button id="cancel" type="button" hidden>Cancel request</button>
-        <button id="clear" type="button" class="quiet">Clear</button>
-      </div>
-    </form>
-    <div class="examples" aria-label="Sample prompts">
-      <p class="eyebrow">EDIT A SAMPLE</p>
-      <button type="button" data-prompt="What does the public civil aviation inventory cover for Canada? State any data quality limits.">Coverage</button>
-      <button type="button" data-prompt="Compare the counts of catalog sites with a scheduled-service flag in Canada and Australia from the same edition. Explain what the flag does not measure.">Same-edition comparison</button>
-      <button type="button" data-prompt="What qualifies as an included site? What does a valid-format IATA code mean in this study?">Methodology</button>
-      <button type="button" data-prompt="请比较加拿大与澳大利亚在同一数据版本中的收录记录，并说明这些数据不能代表什么。">中文示例</button>
+<a class="skip" href="#workspace" data-i18n="skip">Skip to workspace</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="brand" href="./" aria-label="ICERX Aviation">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="currentColor"/><path d="M6 24.5 17.8 10 30 24.5h-5l-7.2-8.4-7 8.4Zm10.5 0h3l-1.5-2.2z" fill="#0b1719"/>
+        <path d="M7 27.5h22" stroke="#0b1719" stroke-width="1.5"/>
+      </svg>
+      <span><strong>ICERX<span class="brand-word"> / AVIATION</span></strong><small data-i18n="brand">RESEARCH TERMINAL</small></span>
+    </a>
+    <span class="mast-version">WORKBENCH <b>03</b></span>
+    <div class="mast-actions">
+      <button id="language" type="button" class="compact" aria-label="切换至中文" lang="zh-CN">中文</button>
+      <button id="theme" type="button" class="compact" aria-pressed="false"><span aria-hidden="true">◐</span> <span id="theme-label">Light</span></button>
     </div>
-    <p id="status" role="status" aria-live="polite"></p>
-    <p id="error" role="alert" hidden></p>
+  </div>
+</header>
+<main id="workspace" class="terminal" tabindex="-1">
+  <section class="intro" aria-labelledby="title">
+    <p class="overline" data-i18n="overline">RESEARCH DESK / 01</p>
+    <h1 id="title"><span data-i18n="title">Aviation value chain</span> <span class="accent" data-i18n="titleEm">research terminal.</span></h1>
+    <p data-i18n="subtitle">Compare national inventory coverage, trace a source edition and explore how the industry fits together.</p>
   </section>
-  <section id="result" aria-labelledby="answer-heading" hidden>
-    <p class="eyebrow">02 / RESEARCH RESULT</p>
-    <h2 id="answer-heading">Answer</h2>
-    <div id="answer"></div>
-    <h3>Evidence</h3>
-    <p id="no-evidence" hidden>No source links were provided for this answer.</p>
-    <ol id="evidence"></ol>
+  <section class="workbench" aria-label="Research workbench" data-i18n-aria="workbench">
+    <aside class="panel rail" aria-labelledby="rail-heading">
+      <p class="overline" data-i18n="leftCode">01 / NAVIGATOR</p>
+      <h2 id="rail-heading" data-i18n="navigator">Workspace</h2>
+      <nav aria-label="Workspace views" data-i18n-aria="navLabel" id="views" class="workspace-nav">
+        <button type="button" data-view="coverage" aria-current="true"><span aria-hidden="true">▥</span><span data-i18n="coverage">National coverage</span></button>
+        <button type="button" data-view="chain"><span aria-hidden="true">◈</span><span data-i18n="chain">Value-chain map</span></button>
+        <button type="button" data-view="research"><span aria-hidden="true">≋</span><span data-i18n="research">Research desk</span></button>
+      </nav>
+      <section class="country-tools" aria-labelledby="countries-title">
+        <div class="rail-title"><h3 id="countries-title" data-i18n="countries">Compare countries</h3><output id="selection-count"></output></div>
+        <label class="visually-hidden" for="country-search" data-i18n="filterLabel">Filter country names or ISO codes</label>
+        <input type="search" id="country-search" data-i18n-placeholder="filter" placeholder="Find a country or code">
+        <div class="country-list" id="countries"></div>
+        <button id="reset-selection" type="button" class="quiet small" data-i18n="reset">Restore default comparison</button>
+        <p class="fine" data-i18n="compareHelp">Choose up to six. The edition contains a selected set, not the whole world.</p>
+      </section>
+    </aside>
+    <div class="central">
+      <section class="panel center-panel" id="panel-coverage" aria-labelledby="coverage-title">
+        <header class="panel-head"><div><p class="overline" data-i18n="coverageCode">02 / COVERAGE OVERVIEW</p><h2 id="coverage-title" data-i18n="coverage">National coverage</h2></div><span class="pill replay" data-i18n="frozen">FROZEN EDITION</span></header>
+        <p class="muted" data-i18n="scope">Country-level OurAirports aggregates. Not flight, route, traffic, safety or operational data.</p>
+        <div class="metrics" id="metrics" role="group" aria-label="Chart indicator" data-i18n-aria="metricLabel">
+          <button data-metric="listed_sites" type="button" aria-pressed="true" data-i18n="listed">Listed</button>
+          <button data-metric="scheduled_sites" type="button" aria-pressed="false" data-i18n="scheduled">Scheduled flag</button>
+          <button data-metric="iata_coded_sites" type="button" aria-pressed="false" data-i18n="iata">Valid-format IATA</button>
+          <button data-metric="scheduled_share_pct" type="button" aria-pressed="false" data-i18n="share">Flag share</button>
+        </div>
+        <div class="figure">
+          <div class="figure-head"><h3 id="chart-title"></h3><span id="chart-scale" class="fine"></span></div>
+          <div id="chart" class="bars" aria-hidden="true"></div>
+          <p id="coverage-state" class="muted" role="status" data-i18n="loadingCoverage">Loading frozen coverage…</p>
+        </div>
+        <div class="table-scroll" id="table-wrap" hidden>
+          <table id="coverage-table">
+            <caption class="visually-hidden" data-i18n="tableCaption">Values for the selected national comparison</caption>
+            <thead><tr>
+              <th scope="col" data-i18n="country">Country</th><th scope="col" data-i18n="listed">Listed</th>
+              <th scope="col" data-i18n="scheduled">Scheduled flag</th><th scope="col" data-i18n="iata">Valid-format IATA</th>
+              <th scope="col" data-i18n="share">Flag share</th>
+            </tr></thead>
+            <tbody id="coverage-body"></tbody>
+          </table>
+        </div>
+        <p class="fine" data-i18n="flagCaveat">A scheduled-service flag is a catalogue field; it does not measure actual service frequency or traffic.</p>
+      </section>
+      <section class="panel center-panel" id="panel-chain" aria-labelledby="chain-title" hidden>
+        <header class="panel-head"><div><p class="overline" data-i18n="chainCode">03 / INDUSTRY STRUCTURE</p><h2 id="chain-title" data-i18n="chain">Value-chain map</h2></div><span class="pill replay" data-i18n="unweighted">UNWEIGHTED</span></header>
+        <p class="muted" data-i18n="chainCaveat">Seven qualitative stages. The lines represent documented relationships, not money, capacity, traffic or dependency strength.</p>
+        <div id="chain-state" role="status" class="muted" data-i18n="loadingChain">Loading the relationship model…</div>
+        <div class="graph-scroll" id="graph-wrap" hidden><div id="graph" class="graph"></div></div>
+        <div id="chain-detail" class="node-detail" hidden></div>
+        <details id="chain-list" class="chain-list" hidden><summary data-i18n="relationshipList">Read relationship list</summary><ul id="edge-list"></ul></details>
+      </section>
+      <section class="panel center-panel" id="panel-research" aria-labelledby="research-title" hidden>
+        <header class="panel-head"><div><p class="overline" data-i18n="researchCode">04 / EVIDENCE-LED RESEARCH</p><h2 id="research-title" data-i18n="research">Research desk</h2></div><span id="research-mode-badge" class="pill replay">REPLAY · NOT AI</span></header>
+        <div class="research-choice" role="group" data-i18n-aria="modeLabel" aria-label="Research mode">
+          <button id="mode-replay" type="button" aria-pressed="true" data-i18n="modeReplay">No-key replay</button>
+          <button id="mode-agent" type="button" aria-pressed="false" data-i18n="modeAgent">Pi Agent</button>
+        </div>
+        <p id="connection" class="fine" role="status"></p>
+        <div id="replay-form">
+          <p class="muted" data-i18n="replayDisclosure">Replay is deterministic: it reads the bundled edition and formats its real aggregates. It does not call a model.</p>
+          <div class="prompt-grid">
+            <button data-replay="compare" type="button"><strong data-i18n="replayCompare">Compare selected countries</strong><small data-i18n="replayCompareHint">Counts and shares from one edition</small></button>
+            <button data-replay="method" type="button"><strong data-i18n="replayMethod">Explain the flags</strong><small data-i18n="replayMethodHint">Interpretation and limitations</small></button>
+            <button data-replay="source" type="button"><strong data-i18n="replaySource">Audit this edition</strong><small data-i18n="replaySourceHint">Timestamp, checksum and exclusions</small></button>
+          </div>
+        </div>
+        <form id="research" hidden>
+          <p class="fine" data-i18n="agentDisclosure">Live requests use your configured Pi Agent and research tools. Status updates describe workflow stages, not hidden reasoning.</p>
+          <label for="question" data-i18n="questionLabel">Research question</label>
+          <textarea id="question" name="question" rows="4" maxlength="1000" data-i18n-placeholder="questionPlaceholder" placeholder="Compare Canada and Australia in the same national inventory edition." required></textarea>
+          <div class="actions"><button id="ask" class="primary" type="submit" data-i18n="ask">Ask Pi Agent</button><button id="cancel" type="button" hidden data-i18n="cancel">Cancel</button></div>
+          <div class="sample-questions"><button id="sample" type="button" class="quiet" data-i18n="sample">Fill an example question</button></div>
+        </form>
+        <p id="status" role="status" aria-live="polite" class="fine"></p>
+        <ol id="stages" class="stages" aria-label="Research stages" data-i18n-aria="stages" hidden></ol>
+        <p id="error" class="error" role="alert" hidden></p>
+        <article class="report" id="result" aria-labelledby="answer-title" hidden>
+          <header class="panel-head"><h3 id="answer-title" data-i18n="report">Research report</h3><span id="result-mode" class="pill"></span></header>
+          <div id="answer" class="answer"></div>
+          <div class="actions export-actions"><button id="export-markdown" type="button" data-i18n="markdown">Markdown</button><button id="export-json" type="button" data-i18n="json">JSON</button><button id="print" type="button" data-i18n="print">Print / PDF</button></div>
+        </article>
+      </section>
+    </div>
+    <aside class="panel provenance" aria-labelledby="provenance-title" id="provenance" tabindex="-1">
+      <p class="overline" data-i18n="provenanceCode">05 / SOURCE INSPECTOR</p>
+      <h2 id="provenance-title" data-i18n="provenance">Provenance</h2>
+      <div id="edition"></div>
+      <div id="graph-sources"></div>
+      <div id="agent-sources" class="report-evidence" hidden></div>
+    </aside>
   </section>
+  <footer><span>ICERX <span aria-hidden="true">/</span> <span data-i18n="brand">RESEARCH TERMINAL</span></span><span data-i18n="footer">National aggregates · Traceable editions · No live flight data</span></footer>
 </main>
-<footer>Check the cited edition, metric and geographic scope before reusing figures.</footer>
 </body>
 </html>

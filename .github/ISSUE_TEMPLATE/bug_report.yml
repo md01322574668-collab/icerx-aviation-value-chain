@@ -1,0 +1,22 @@
+name: Bug report
+description: Report reproducible behavior in the aviation research terminal
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Offline demo
+        - Agent or model adapter
+        - MCP
+        - Data API or CLI
+        - Deployment
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result, and actual result
+      description: Include a public edition ID if relevant. Do not post credentials, account details, private configuration, or passenger information.
+    validations:
+      required: true

@@ -1,0 +1,237 @@
+{
+  "schema_version": "1",
+  "as_of": "2026-12-21",
+  "methodology": "Original qualitative grouping informed by IATA subsectors and ICAO economic accounting.",
+  "notice": "Relationships and metric names are illustrative descriptions, not observed allocations, geographic routes, weights, or forecasts.",
+  "sources": [
+    {
+      "id": "iata-value-chain",
+      "title": "IATA Aviation Value Chain analysis",
+      "url": "https://www.iata.org/en/iata-repository/publications/economic-reports/aviation-value-chain"
+    },
+    {
+      "id": "icao-asa",
+      "title": "ICAO Aviation Satellite Account methodological framework",
+      "url": "https://www.icao.int/sustainability/aviation-satellite-account"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "manufacturing",
+      "label": "Manufacturing & supply",
+      "description": "Aircraft, engines and components enter the civilian market.",
+      "examples": [
+        "Airframe OEM",
+        "Engine OEM",
+        "Avionics supplier"
+      ],
+      "metric_labels": [
+        "Deliveries",
+        "Backlog"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "finance",
+      "label": "Assets & finance",
+      "description": "Leasing, lending and insurance enable aircraft asset access.",
+      "examples": [
+        "Operating lessor",
+        "Lender",
+        "Insurer"
+      ],
+      "metric_labels": [
+        "Lease expense",
+        "Financing costs"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "carriers",
+      "label": "Air carriers",
+      "description": "Passenger and freight carriers provide transport services.",
+      "examples": [
+        "Full-service airline",
+        "Low-cost airline",
+        "Cargo carrier"
+      ],
+      "metric_labels": [
+        "Revenue passenger-km",
+        "Load factor"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "label": "Infrastructure & services",
+      "description": "Airports and service providers enable commercial activity.",
+      "examples": [
+        "Airport operator",
+        "Ground services",
+        "Fuel supplier"
+      ],
+      "metric_labels": [
+        "Non-aeronautical revenue",
+        "Fuel expense"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "maintenance",
+      "label": "Lifecycle support",
+      "description": "MRO and parts distribution support an aircraft's commercial lifecycle.",
+      "examples": [
+        "MRO provider",
+        "Parts distributor"
+      ],
+      "metric_labels": [
+        "Maintenance expense",
+        "Aftermarket revenue"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "distribution",
+      "label": "Distribution & channels",
+      "description": "Intermediaries sell transport access and organize freight services.",
+      "examples": [
+        "Travel retailer",
+        "Distribution system",
+        "Freight forwarder"
+      ],
+      "metric_labels": [
+        "Distribution cost",
+        "Booking revenue"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "id": "demand",
+      "label": "End demand",
+      "description": "Households and businesses purchase travel or shipment services.",
+      "examples": [
+        "Leisure travel",
+        "Corporate travel",
+        "Shippers"
+      ],
+      "metric_labels": [
+        "Passengers carried",
+        "Freight tonne-km"
+      ],
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "manufacturing",
+      "target": "finance",
+      "relationship": "asset supply",
+      "description": "Manufacturers sell aircraft that may become financing or leasing assets.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "manufacturing",
+      "target": "carriers",
+      "relationship": "asset supply",
+      "description": "Carriers also source aircraft directly from manufacturers.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "manufacturing",
+      "target": "maintenance",
+      "relationship": "component supply",
+      "description": "Equipment and replacement parts enter the lifecycle support market.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "finance",
+      "target": "carriers",
+      "relationship": "asset access",
+      "description": "Financiers and lessors provide commercial access to aircraft assets.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "infrastructure",
+      "target": "carriers",
+      "relationship": "service inputs",
+      "description": "Airport, ground and fuel suppliers provide business inputs to carriers.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "maintenance",
+      "target": "carriers",
+      "relationship": "lifecycle services",
+      "description": "MRO and parts suppliers support fleets across their service lives.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "carriers",
+      "target": "distribution",
+      "relationship": "inventory marketed",
+      "description": "Intermediaries market carrier capacity to travel and shipping buyers.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "carriers",
+      "target": "demand",
+      "relationship": "direct sales",
+      "description": "Carriers may sell directly to passengers and shippers.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    },
+    {
+      "source": "distribution",
+      "target": "demand",
+      "relationship": "intermediated sales",
+      "description": "Retail and freight channels connect services with final buyers.",
+      "source_ids": [
+        "iata-value-chain",
+        "icao-asa"
+      ]
+    }
+  ]
+}

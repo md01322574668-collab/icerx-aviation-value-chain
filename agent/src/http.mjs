@@ -25,6 +25,32 @@ function json(res, status, data, headers = {}) {
   res.end(body);
 }
 
+// Message text is entirely server-owned. Model deltas, arguments, prompts,
+// provider errors and review drafts never enter the progress channel.
+const PROGRESS = Object.freeze({
+  planning: 'Checking the question and preparing an aggregate research plan.',
+  'tool:country_coverage': 'Looking up national inventory coverage.',
+  'tool:coverage_methodology': 'Checking inventory definitions and limitations.',
+  'tool:edition_availability': 'Checking historical edition availability.',
+  review: 'Checking the draft against the collected evidence.',
+  finalizing: 'Preparing the evidence-backed response.',
+});
+
+function sendEvent(res, type, payload) {
+  if (res.destroyed || res.writableEnded) return false;
+  return res.write(`event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`);
+}
+
+function startStream(res) {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-store, no-transform',
+    'x-accel-buffering': 'no',
+    'x-content-type-options': 'nosniff',
+  });
+  res.flushHeaders();
+}
+
 function readQuestion(req) {
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || '')) {
     req.resume();
@@ -73,7 +99,7 @@ function cleanEvidence(evidence) {
     try {
       const url = new URL(item.url);
       if (url.protocol !== 'https:' || url.username || url.password || url.port ||
-          !SOURCE_HOSTS.has(url.hostname) ||
+          !SOURCE_HOSTS.has(url.hostname) || url.search || url.hash ||
           (url.hostname === 'github.com' && !url.pathname.startsWith('/davidmegginson/ourairports-data'))) return [];
       const record = { title: item.title.slice(0, 120), url: url.href };
       if (typeof item.retrievedAt === 'string') record.retrievedAt = item.retrievedAt.slice(0, 80);
@@ -117,12 +143,22 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
       configuredOrigin.search || configuredOrigin.hash)) throw new Error('AVIATION_PUBLIC_ORIGIN must be an HTTP(S) origin');
   let active = 0;
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
+    let streaming = false;
+    function replyError(status, code, message) {
+      const body = {error: {code, message}};
+      if (streaming) {
+        sendEvent(res, 'error', body);
+        if (!res.destroyed && !res.writableEnded) res.end();
+        return;
+      }
+      return json(res, status, body, status === 429 ? {'retry-after': '5'} : {});
+    }
     try {
       enforceHost(req, configuredOrigin);
       if (req.url === '/api/health' && req.method === 'GET') {
         return json(res, 200, { status: 'ok', agentConfigured: Boolean(engine?.available) });
       }
-      if (req.url !== '/api/chat' || req.method !== 'POST') {
+      if (!['/api/chat', '/api/chat/stream'].includes(req.url) || req.method !== 'POST') {
         req.resume();
         return json(res, 404, { error: { code: 'not_found', message: 'Endpoint not found.' } });
       }
@@ -137,12 +173,31 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
       active += 1;
       let running = false;
       let timer;
+      let heartbeat;
       const controller = new AbortController();
       const disconnected = () => { if (!res.writableEnded) controller.abort(); };
       res.once('close', disconnected);
       try {
         const question = await readQuestion(req);
         if (controller.signal.aborted) return;
+        let remainingStageEvents = 8;
+        const emitStage = (stage) => {
+          if (streaming && !controller.signal.aborted && Object.hasOwn(PROGRESS, stage) &&
+              remainingStageEvents > 0 && res.writableLength < 32_768) {
+            remainingStageEvents--;
+            sendEvent(res, 'stage', {stage, message: PROGRESS[stage]});
+          }
+        };
+        const streamRequested = req.url === '/api/chat/stream';
+        if (streamRequested) {
+          startStream(res);
+          streaming = true;
+          emitStage('planning');
+          heartbeat = setInterval(() => {
+            if (!res.destroyed && !res.writableEnded && res.writableLength < 32_768) res.write(': keep-alive\n\n');
+          }, 12_000);
+          heartbeat.unref();
+        }
         const deadline = new Promise((_, reject) => {
           timer = setTimeout(() => {
             reject(new ApiError(504, 'timeout', 'The research request took too long.'));
@@ -150,32 +205,42 @@ export function createHttpServer({ engine, timeoutMs = 65000, maxActive = 3, pub
           }, timeoutMs);
         });
         running = true;
-        const task = Promise.resolve().then(() => engine.ask(question, { signal: controller.signal }))
+        const task = Promise.resolve().then(() => engine.ask(question, { signal: controller.signal, ...(streamRequested ? {onProgress: emitStage} : {}) }))
           .finally(() => { active -= 1; });
         const result = await Promise.race([task, deadline]);
         if (!result || typeof result.answer !== 'string' || !result.answer.trim() || result.answer.length > MAX_ANSWER) {
           throw new ApiError(502, 'invalid_agent_response', 'The model did not return a usable answer.');
         }
-        return json(res, 200, { answer: result.answer, evidence: cleanEvidence(result.evidence), mode: 'agent' });
+        const body = { answer: result.answer, evidence: cleanEvidence(result.evidence), mode: 'agent' };
+        if (streaming) {
+          // Finalization always follows verification, regardless of the model provider.
+          if (!controller.signal.aborted) {
+            sendEvent(res, 'stage', {stage: 'finalizing', message: PROGRESS.finalizing});
+            sendEvent(res, 'result', body);
+          }
+          if (!res.destroyed && !res.writableEnded) res.end();
+          return;
+        }
+        return json(res, 200, body);
       } finally {
         clearTimeout(timer);
+        clearInterval(heartbeat);
         res.removeListener('close', disconnected);
         if (!running) active -= 1;
       }
     } catch (error) {
       if (error instanceof ApiError) {
-        return json(res, error.status, {error: {code: error.code, message: error.message}},
-          error.status === 429 ? {'retry-after': '5'} : {});
+        return replyError(error.status, error.code, error.message);
       }
       if (error?.code === 'busy') {
-        return json(res, 429, {error: {code:'busy', message:'Research slots are busy. Try again shortly.'}}, {'retry-after':'5'});
+        return replyError(429, 'busy', 'Research slots are busy. Try again shortly.');
       }
       const timedOut = error?.name === 'AbortError' || error?.code === 'timeout';
       const status = timedOut ? 504 : 502;
       const code = timedOut ? 'timeout' : error?.code === 'no_evidence' ? 'no_evidence' : 'upstream_unavailable';
       const message = code === 'no_evidence' ? 'The agent could not verify an answer from the available evidence.'
         : 'The research service could not complete this request.';
-      return json(res, status, {error: {code, message}});
+      return replyError(status, code, message);
     }
   });
   return server;

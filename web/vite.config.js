@@ -1,5 +1,9 @@
 import { defineConfig } from 'vite';
 
-// The Node service validates browser Origin against the incoming host.
+// Compose/native keeps a same-origin Agent. Static project sites can set a base path and use replay only.
 const proxy = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } };
-export default defineConfig({ server: { proxy }, preview: { proxy } });
+export default defineConfig({
+  base: process.env.VITE_BASE_PATH || '/',
+  server: { proxy },
+  preview: { proxy },
+});

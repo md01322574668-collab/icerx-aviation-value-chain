@@ -43,3 +43,23 @@ Keep provider credentials server-side, run CI fixtures offline, and prefer
 synthetic input in regression cases. New skills must have fixed reviewed
 instructions and allowlisted, read-only aggregate tools. Never add unrestricted
 network access or expose raw airport records through the model boundary.
+
+## Adding an aviation research skill
+
+Start with one narrowly scoped, publicly defined measure. Add a `SKILL.md` to a
+reviewed skill directory and state who publishes the data, which level is
+measured, what the denominator is, and what the result cannot support.
+The runtime loads approved skill paths only. Adding a file does not grant
+execution privileges or create a tool.
+
+For a new read-only tool, provide a strict input schema, a bounded response,
+and edition/time/source metadata. Do not take arbitrary URLs or paths. Add
+tests for missing data, invalid country codes, tool errors, and source-edition
+mismatch. If a tool is shared over MCP, preserve its read-only contract there
+as well. Validate the CLI, API, or browser entry point relevant to the change.
+
+To revise the offline bundle, run `python scripts/refresh_demo.py --write` for
+the actual coverage snapshot or
+`python scripts/export_public_contracts.py --write-graph` for the curated
+taxonomy. Review diffs and record source/dataset changes. Never substitute
+fabricated counts or change the mode to imply that bundled data are live.

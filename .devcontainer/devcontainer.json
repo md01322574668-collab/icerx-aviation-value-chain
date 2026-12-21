@@ -1,0 +1,11 @@
+{
+  "name": "ICERX Aviation Research",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {"ghcr.io/devcontainers/features/node:1": {"version": "24"}},
+  "postCreateCommand": "python -m pip install -e '.[test]' && npm --prefix agent ci && npm --prefix web ci",
+  "forwardPorts": [5173, 4173],
+  "portsAttributes": {
+    "8000": {"onAutoForward": "ignore"},
+    "8787": {"onAutoForward": "ignore"}
+  }
+}

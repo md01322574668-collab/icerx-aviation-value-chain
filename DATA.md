@@ -18,3 +18,27 @@
   are counted separately. A valid-format IATA code matches three uppercase
   letters; this does not certify an official code assignment.
 - Method does not expose underlying site identifiers, locations, or rows.
+
+## Offline terminal and provenance
+
+`web/public/demo/coverage.json` is a handpicked 16-country slice generated from
+one public OurAirports edition by `scripts/refresh_demo.py`. Selection is not a
+world ranking or a representative statistical sample. The SHA-256 is the
+fingerprint of the original input CSV, not of this JSON or a provider
+signature. The demo has no raw airport records, station details or paid data.
+
+`web/public/demo/value-chain.json` mirrors the data service's curated qualitative
+taxonomy. Its sources are identified by node/edge in the JSON. Do not interpret
+the diagram as a Sankey of measured costs, dollars or passenger flows. A return
+to an earlier directory edition identifies changes in catalog coverage, not
+independent proof of a change in actual operations.
+
+## Separate annual carrier series
+
+`GET /v1/annual/passengers` uses the [World Bank WDI Air transport, passengers
+carried indicator (IS.AIR.PSGR)](https://data.worldbank.org/indicator/IS.AIR.PSGR).
+It reports historical annual values for carriers associated with a reporting
+economy, not passenger totals at the country's airports. Null years stay null,
+and revisions or year coverage may differ by economy. It is not blended into
+OurAirports coverage, or automatically substituted for a missing directory
+result.

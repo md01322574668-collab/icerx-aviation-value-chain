@@ -190,7 +190,9 @@ test('the second Pi Agent uses its own model/key, sees actual counts, and cannot
   const engine = createResearchEngine({...models, modelBase: primary.base,
     fetchImpl: dataFixture, style: 'briefing',
     reviewer: {...models, model: 'test-review', apiKey: 'fixture-review-only', modelBase: review.base}});
-  const answer = await engine.ask('What is the Canadian count?');
+  const events = [];
+  const answer = await engine.ask('What is the Canadian count?', {onProgress: (stage) => events.push(stage)});
+  assert.deepEqual(events, ['tool:country_coverage', 'review']);
   assert.equal(answer.answer, 'Canada: 10 catalogued sites.');
   assert.match(primary.calls[0].body.messages[0].content, /executive briefing/i);
   assert.equal(review.calls.length, 1);
@@ -224,7 +226,7 @@ test('review rejection and invalid decisions withhold draft, but fixed methodolo
 
 test('server entry loads profiles from disk and sends review only to the configured endpoint', async (t) => {
   const primary = await fixtureServer(t, (res, _call, n) => {
-    if (n === 1) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
+    if (n % 2) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
     else sse(res, [chunk({role:'assistant', content:'Canada: 10 catalogued sites.'}), chunk({}, 'stop')]);
   });
   const review = await fixtureServer(t, (res) =>
@@ -274,4 +276,30 @@ test('server entry loads profiles from disk and sends review only to the configu
   assert.equal((await response.json()).answer, 'Canada: 10 catalogued sites.');
   assert.equal(primary.calls[0].body.model, 'from-config');
   assert.equal(review.calls[0].body.model, 'review-from-config');
+  const streaming = await fetch(origin + '/api/chat/stream', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question:'What is the Canadian count?'})});
+  assert.equal(streaming.status, 200);
+  assert.match(streaming.headers.get('content-type'), /^text\/event-stream/);
+  const blocks = (await streaming.text()).trim().split('\n\n');
+  const stages = blocks.filter((block) => block.startsWith('event: stage'))
+    .map((block) => JSON.parse(block.split('\n')[1].slice(6)).stage);
+  assert.deepEqual(stages, ['planning', 'tool:country_coverage', 'review', 'finalizing']);
+  assert.match(blocks.at(-1), /event: result.*Canada: 10 catalogued sites/s);
+  assert.equal(review.calls.length, 2);
+});
+
+
+test('historical unavailability returns a deterministic scoped result and current source reference', async (t) => {
+  const mock = await fixtureServer(t, (res, _call, n) => {
+    if (n === 1) sse(res, [toolChunk('edition_availability', '{}'), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role:'assistant', content:'This fabricated historical claim is not shown.'}), chunk({}, 'stop')]);
+  });
+  const engine = createResearchEngine({ ...models, modelBase: mock.base });
+  const stages = [];
+  const result = await engine.ask('How did Canada change since 2022?', {onProgress: (stage) => stages.push(stage)});
+  assert.match(result.answer, /no archived editions/);
+  assert.doesNotMatch(result.answer, /fabricated/);
+  assert.ok(result.evidence.some((e) => e.url === 'https://ourairports.com/data/'));
+  assert.deepEqual(stages, ['tool:edition_availability']);
 });

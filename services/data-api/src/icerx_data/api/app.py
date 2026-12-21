@@ -1,0 +1,127 @@
+"""FastAPI entry point for aggregate indicators (no airport-level endpoints)."""
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi.responses import Response
+
+from icerx_data.domain.coverage import CoverageReport, Sort, compare, coverage_csv, normalize_country, select
+from icerx_data.providers.ourairports import Repository, SourceFailure, default_repository
+
+from icerx_data.domain.value_chain import ValueChain, civilian_value_chain
+from icerx_data.providers.world_bank import HistoricalSourceError, PassengerHistory, WBPassengerProvider
+from icerx_data.snapshots.archive import ArchiveUnavailable, EditionComparison, EditionDetail, EditionIndex
+
+DISCLAIMER = "Coverage and data quality indicators from OurAirports. Not traffic, safety, or operational data."
+CountryQuery = Annotated[list[str] | None, Query(max_length=50)]
+LimitQuery = Annotated[int, Query(ge=1, le=300)]
+_EDITION_PATTERN = r"^oa-[a-f0-9]{64}$"
+EditionQuery = Annotated[str, Query(pattern=_EDITION_PATTERN)]
+EditionPath = Annotated[str, Path(pattern=_EDITION_PATTERN)]
+
+
+def create_app(repository: Repository | None = None, passengers: WBPassengerProvider | None = None):
+    store = repository or default_repository()
+    series = passengers or WBPassengerProvider()
+    app = FastAPI(title="Aviation Infrastructure Coverage", version="1.0.0", description=DISCLAIMER)
+
+    def normalized_codes(countries):
+        try:
+            return [normalize_country(code) for code in countries]
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    def get_report(countries, sort, limit, offline):
+        normalized = normalized_codes(countries)
+        try:
+            snapshot, mode = store.get(offline=offline)
+        except SourceFailure as exc:
+            raise HTTPException(503, str(exc), headers={"Retry-After": "300"}) from exc
+        rows, missing = select(snapshot.countries, normalized, sort, limit)
+        return CoverageReport(source=snapshot.provenance, audit=snapshot.audit, mode=mode,
+                              countries=rows, missing_countries=missing)
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return {"docs": "/docs", "country_coverage": "/v1/countries",
+                "csv": "/v1/countries.csv", "value_chain": "/v1/value-chain",
+                "archive": "/v1/snapshots", "annual_passengers": "/v1/annual/passengers", "disclaimer": DISCLAIMER}
+
+    @app.get("/healthz")
+    def health():
+        """Process health, not upstream availability."""
+        return {"status": "ok"}
+
+    @app.get("/v1/countries", response_model=CoverageReport)
+    def countries(country: CountryQuery = None, sort: Sort = "scheduled",
+                  limit: LimitQuery = 25, offline: bool = False):
+        return get_report(country or [], sort, limit, offline)
+
+    @app.get("/v1/countries.csv", response_class=Response)
+    def export_csv(country: CountryQuery = None, sort: Sort = "scheduled",
+                     limit: LimitQuery = 25, offline: bool = False):
+        report = get_report(country or [], sort, limit, offline)
+        return Response(coverage_csv(report), media_type="text/csv",
+                        headers={"X-Source-SHA256": report.source.sha256,
+                                 "X-Source-Acquired-At": report.source.acquired_at.isoformat(),
+                                 "X-Source-Mode": report.mode})
+
+    @app.get("/v1/annual/passengers", response_model=PassengerHistory)
+    def annual_passengers(country: Annotated[str, Query(pattern=r"^[a-zA-Z]{2}$")],
+                          start_year: Annotated[int, Query(ge=1960, le=2100)] = 2010,
+                          end_year: Annotated[int, Query(ge=1960, le=2100)] = 2024):
+        """Separate annual WDI reporting-economy series; not airport throughput or live traffic."""
+        try:
+            return series.get(country, start_year, end_year)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except HistoricalSourceError as exc:
+            raise HTTPException(503, "Historical World Bank series unavailable.",
+                                headers={"Retry-After": "300"}) from exc
+
+    @app.get("/v1/value-chain", response_model=ValueChain)
+    def value_chain():
+        """Cited curated commercial relationships, without quantitative weights or geographic routes."""
+        return civilian_value_chain()
+
+    @app.get("/v1/snapshots", response_model=EditionIndex)
+    def editions(limit: Annotated[int, Query(ge=1, le=30)] = 15):
+        """List unique live aggregate editions already archived by this installation."""
+        if store.archive is None:
+            return EditionIndex(enabled=False, limit=limit, editions=[])
+        try:
+            return EditionIndex(enabled=True, limit=limit, editions=store.archive.list(limit))
+        except ArchiveUnavailable as exc:
+            raise HTTPException(503, "Archive unavailable.") from exc
+
+    def archived(*edition_ids):
+        if store.archive is None:
+            raise HTTPException(404, "Archive is not enabled.")
+        try:
+            editions = store.archive.get_many(*edition_ids)
+        except ArchiveUnavailable as exc:
+            raise HTTPException(503, "Archive unavailable or edition integrity check failed.") from exc
+        if any(item is None for item in editions):
+            raise HTTPException(404, "Edition not found.")
+        return editions
+
+    @app.get("/v1/snapshots/diff", response_model=EditionComparison)
+    def edition_diff(before: EditionQuery, after: EditionQuery, country: CountryQuery = None):
+        """Compare two locally archived editions without interpreting inventory churn as events."""
+        codes = normalized_codes(country or [])
+        (left, old), (right, new) = archived(before, after)
+        if left.acquired_at > right.acquired_at:
+            raise HTTPException(422, "Before edition must not be newer than after edition.")
+        return EditionComparison(before=left, after=right, changes=compare(old, new, codes))
+
+    @app.get("/v1/snapshots/{snapshot_id}", response_model=EditionDetail)
+    def edition_detail(snapshot_id: EditionPath, country: CountryQuery = None):
+        """Retrieve a verified aggregate edition and explicitly identify unobserved countries."""
+        codes = normalized_codes(country or [])
+        (edition, snap), = archived(snapshot_id)
+        rows, missing = select(snap.countries, codes, "scheduled", len(snap.countries))
+        return EditionDetail(edition=edition, audit=snap.audit, missing_countries=missing, countries=rows)
+
+    return app
+
+
+app = create_app()

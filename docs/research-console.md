@@ -129,3 +129,52 @@ do not invent counts.
   enable broad CORS as a workaround.
 - Busy or timeout: check provider and upstream latency, avoid hammering the
   service, and keep concurrency bounded.
+
+## Local MCP
+
+Start the data service first. In an MCP client that supports local stdio
+servers, use `node` as the command and the absolute path to the repository's
+`agent/src/mcp-server.mjs` as its argument after `npm --prefix agent ci`.
+For interactive package usage, `npm --prefix agent run mcp` provides the same
+server; programmatic clients should use direct Node so npm banners cannot
+interfere with standard output. Provide `AVIATION_DATA_BASE_URL` in the
+MCP process environment when not using the default loopback data service.
+Do not configure a model key for this server. Its tools are bounded, read only,
+and expose no arbitrary URLs, commands or local files.
+
+## Observable research progress
+
+For a streaming client, send the same question JSON to `POST /api/chat/stream`.
+Server-sent events carry `stage` for observable status, followed by a single
+`result` or `error`. Errors before a stream is established use the usual JSON
+HTTP error contract. Stages are operational events, not chain-of-thought.
+A broken stream or non-verified answer must not silently become a demo result.
+The non-streaming `POST /api/chat` remains compatible.
+
+## Dataset snapshots and qualitative value chain
+
+The data layer provides a qualitative, sourced seven-stage value-chain map and
+an operator-controlled SQLite archive of public national aggregates. Compose
+stores both the bounded last-known-good cache and archive in its named volume.
+Use the data service's OpenAPI docs (`/docs` on the data service) for the actual
+schemas, archive enablement and endpoint parameters. Archive IDs fingerprint
+source editions, not signatures, and the API never equates catalog changes
+with installed capacity or realized traffic.
+
+For SDK/model tooling, run `python scripts/export_public_contracts.py --openapi /tmp/icerx-openapi.json`
+after installing the data package. Feed that runtime schema to your OpenAPI
+client generator. For Ollama or another OpenAI-compatible local runtime, use
+the tool-capable model ID advertised by that runtime, `openai-compatible`,
+and its loopback `/v1` endpoint (typically `http://127.0.0.1:11434/v1` for
+native Ollama). A dormant model or a model without tool calls is not a fallback.
+
+### Demo and release deployment
+
+The optional static-only GitHub Pages workflow example (see `deploy/workflow-examples/`) is not active. Once approved and installed, it is manually dispatched after enabling
+Pages with GitHub Actions as its source. It publishes built HTML/CSS/JS and the
+tracked public snapshot only. It never publishes model config, a cache volume,
+the Node agent, API keys or a public model-backed endpoint. Keep BYOK
+deployments private unless you have added operator authentication and spending
+limits. If the optional release workflow has been approved and installed, an exact `vX.Y.Z` tag triggers image builds; validate CI on the commit
+before tagging. The three service images are separate and are tagged by
+release version, not overwritten under `latest`.

@@ -17,10 +17,12 @@ dependencies = ["fastapi>=0.115,<1", "pydantic>=2.9,<3", "uvicorn>=0.32,<1"]
 test = ["pytest>=8,<10", "httpx>=0.27,<1"]
 
 [project.scripts]
-aviation-value-chain = "aviation_value_chain:main"
+aviation-value-chain = "icerx_data.cli:main"
 
 [tool.setuptools]
-py-modules = ["aviation_value_chain", "airport_api", "airport_domain", "airport_provider"]
+py-modules = ["aviation_value_chain", "airport_api", "airport_domain", "airport_provider", "_icerx_compat"]
+packages = ["icerx_data", "icerx_data.api", "icerx_data.domain", "icerx_data.providers", "icerx_data.snapshots"]
+package-dir = {icerx_data = "services/data-api/src/icerx_data"}
 
 [tool.pytest.ini_options]
 testpaths = ["."]

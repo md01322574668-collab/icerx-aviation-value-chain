@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="280" viewBox="0 0 1120 280" role="img" aria-labelledby="title">
+<title id="title">ICERX Aviation Value Chain. Research with provenance.</title>
+<defs>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" stroke="#15334e" fill="none"/></pattern>
+ <linearGradient id="panel"><stop stop-color="#0d1d31"/><stop offset="1" stop-color="#071223"/></linearGradient>
+</defs>
+<rect width="1120" height="280" fill="url(#panel)" rx="18"/>
+<rect x="648" y="1" width="471" height="278" fill="url(#grid)" opacity=".65" rx="18"/>
+<path d="M676 184l82-62 68 22 88-83 162 90 M758 122l29 93 127-154 M826 144l97 63 153-56" stroke="#37bfc6" stroke-width="1.5" fill="none"/>
+<g fill="#a2f0de" stroke="#263d59" stroke-width="4">
+ <circle cx="676" cy="184" r="6"/><circle cx="758" cy="122" r="8"/><circle cx="826" cy="144" r="7"/><circle cx="914" cy="61" r="9"/><circle cx="787" cy="215" r="6"/><circle cx="923" cy="207" r="7"/><circle cx="1076" cy="151" r="7"/>
+</g>
+<g font-family="system-ui, sans-serif">
+ <text x="50" y="63" font-size="16" fill="#a2f0de" letter-spacing="5">ICERX  /  OPEN RESEARCH</text>
+ <text x="48" y="132" font-size="57" font-weight="700" fill="#eef6ff">Aviation Value Chain</text>
+ <text x="50" y="180" font-size="23" fill="#b9cfe1">Public data. Traceable evidence. Clear limits.</text>
+ <text x="50" y="234" font-size="14" fill="#a2f0de" letter-spacing="2">OFFLINE EDITIONS   ·   PI AGENT   ·   MCP TOOLS</text>
+</g>
+</svg>

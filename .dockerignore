@@ -8,3 +8,5 @@
 **/.pytest_cache
 
 **/research.local.json
+**/build
+**/*.egg-info

@@ -5,8 +5,14 @@ services:
       dockerfile: deploy/data.Dockerfile
     environment:
       ICERX_AVIATION_CACHE: /data/cache/airports-v1.json
+      ICERX_AVIATION_ARCHIVE: /data/cache/editions.sqlite3
     volumes:
       - aviation-cache:/data/cache
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   agent:
     build:
       context: ..
@@ -27,7 +33,13 @@ services:
       AVIATION_RESEARCH_TIMEOUT_MS: ${AVIATION_RESEARCH_TIMEOUT_MS:-45000}
       AVIATION_PUBLIC_ORIGIN: ${AVIATION_PUBLIC_ORIGIN:-}
     depends_on:
-      - data
+      data:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/api/health',{signal:AbortSignal.timeout(2000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   web:
     build:
       context: ..
@@ -35,6 +47,12 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
-      - agent
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 volumes:
   aviation-cache:

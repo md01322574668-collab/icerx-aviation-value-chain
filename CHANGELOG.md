@@ -1,5 +1,15 @@
 # Changelog
 
+## Research terminal overhaul
+
+- Add a no-key front end with a frozen 16-country public snapshot, a seven-stage
+  qualitative value chain, and a separate live research path.
+- Organize the Python service into a monorepo package and keep legacy CLI and API
+  entry points. Add an optional SQLite aggregate-edition archive and typed routes.
+- Expose bounded research progress and standard read-only MCP tools without
+  streaming or exposing private model reasoning.
+- Improve bilingual documentation, contribution paths and container/CI recipes.
+
 ## 2.1.0
 
 - Add server-only named model profiles and configurable answer styles.

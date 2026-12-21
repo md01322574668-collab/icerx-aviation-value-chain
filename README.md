@@ -1,30 +1,58 @@
-# Aviation Infrastructure Coverage
+# ICERX Aviation Value Chain
 
-Audit and compare how civil aviation infrastructure is represented in the
-[OurAirports open inventory](https://ourairports.com/data/). Pull a fresh edition
-without an API key, report the country-level coverage behind a study, or compare
-two archived editions without silently treating missing records as zero.
+![ICERX Aviation Value Chain: public data, traceable evidence, clear limits](docs/assets/icerx-terminal.svg)
 
-This tool measures the contents of a community-maintained inventory. It does not
-measure passenger traffic, flight frequency, capacity, active airport status,
-or aviation safety. The repository slug is historical: this is an infrastructure
-coverage tool, not a whole value-chain model.
+**An open-source civil aviation research terminal focused on evidence and its limits.**
 
-## Research console
+[![Verify](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[简体中文](docs/README.zh-CN.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md)
 
-Ask about country-level inventory coverage, compare countries within the same
-source edition, or ask what the indicators mean. The browser submits only the
-question to a separate Node service. The official Pi Agent runs server-side,
-chooses from a bounded set of read-only research tools, and returns an answer
-with a separate evidence list. Metrics remain in the existing FastAPI service;
-the UI and model do not read raw airport records.
+Explore a frozen edition of national civil aviation inventory, browse a qualitative
+industry value chain, or run evidence-backed questions with your own model. The
+tool never treats catalogued sites or scheduled-service flags as passenger traffic,
+actual flights, airport capacity, live operating status or safety measures.
 
-| Component | Role |
-| --- | --- |
-| web/ | TypeScript browser client; static build, no model credentials |
-| agent/ | Node.js, Pi Agent runtime, local SKILL.md instructions and typed read-only tools |
-| airport_api.py | Existing FastAPI JSON/CSV data service; still independently usable |
-| deploy/ | Optional loopback-only Compose deployment with a reverse proxy |
+## Try the no-key terminal
+
+Requires Node.js 24/npm and a shell. No API key, model, or Python service needed.
+The first build downloads npm dependencies. The built demo data are local.
+
+```sh
+git clone https://github.com/md01322574668-collab/icerx-aviation-value-chain.git
+cd icerx-aviation-value-chain
+./scripts/demo.sh
+# Open http://127.0.0.1:4173
+```
+
+On Windows or without Bash, run `npm --prefix web ci`,
+`npm --prefix web run build`, and `npm --prefix web run preview`.
+The 16-country edition is a **real, frozen aggregate dataset**; no model processes
+your question in demo mode. The industry dependency graph is **qualitative and
+unweighted**, not an estimate of payment flows or ticket margins.
+
+## Modes and architecture
+
+| Mode | What it uses | What it cannot tell you |
+| --- | --- | --- |
+| Offline demo | Public, bundled national aggregates and source notes | Fresh conditions or free-form model answers |
+| Live console | Your model + Pi Agent skills + typed country aggregate API | Airport-level or live operational details |
+| Local MCP | The same read-only aggregate research tools over stdio | Arbitrary network access, code execution or model chat |
+| Archive / CLI | Explicitly retained editions or operator-supplied archived CSVs | Traffic trends or comparisons without matching data |
+
+```mermaid
+flowchart LR
+  Browser -->|"static edition / graph"| Demo[Bundled public data]
+  Browser -->|"SSE progress + final evidence"| Agent[Pi Agent + skills]
+  Agent -->|"allowlisted reads"| Data[FastAPI aggregates]
+  MCP[Local MCP client] -->|"stdio: aggregate tools"| Data
+  Data -->|bounded cache| Source[OurAirports public inventory]
+  Data -->|optional| Archive[SQLite edition archive]
+```
+
+The Python data service lives in `services/data-api/`; the root install,
+CLI and legacy imports remain supported. `agent/` and `web/` are independent
+Node packages. `deploy/` contains the reverse proxy and optional Compose setup.
 
 ### Run locally
 
