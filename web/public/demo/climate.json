@@ -1,0 +1,257 @@
+{
+  "region": "contiguous_us",
+  "indicator": "mean_temperature",
+  "unit": "°F",
+  "source_url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/national/time-series/110/tavg/1/0/2020-2024.json",
+  "methodology_url": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00005",
+  "acquired_at": "2026-12-21T10:07:23.718877Z",
+  "sha256": "523655b3c0c682f7e7b342f9590303ae50afb2da8f0e56695e0b7bf4be441f5b",
+  "mode": "frozen_demo",
+  "coverage_start_year": 1991,
+  "coverage_end_year": 2024,
+  "start_year": 2020,
+  "end_year": 2024,
+  "series": [
+    {
+      "month": "2020-01",
+      "value": 35.53
+    },
+    {
+      "month": "2020-02",
+      "value": 36.16
+    },
+    {
+      "month": "2020-03",
+      "value": 46.08
+    },
+    {
+      "month": "2020-04",
+      "value": 50.86
+    },
+    {
+      "month": "2020-05",
+      "value": 60.89
+    },
+    {
+      "month": "2020-06",
+      "value": 70.27
+    },
+    {
+      "month": "2020-07",
+      "value": 75.63
+    },
+    {
+      "month": "2020-08",
+      "value": 74.68
+    },
+    {
+      "month": "2020-09",
+      "value": 65.89
+    },
+    {
+      "month": "2020-10",
+      "value": 54.28
+    },
+    {
+      "month": "2020-11",
+      "value": 46.31
+    },
+    {
+      "month": "2020-12",
+      "value": 35.71
+    },
+    {
+      "month": "2021-01",
+      "value": 34.59
+    },
+    {
+      "month": "2021-02",
+      "value": 30.61
+    },
+    {
+      "month": "2021-03",
+      "value": 45.52
+    },
+    {
+      "month": "2021-04",
+      "value": 51.85
+    },
+    {
+      "month": "2021-05",
+      "value": 60.33
+    },
+    {
+      "month": "2021-06",
+      "value": 72.57
+    },
+    {
+      "month": "2021-07",
+      "value": 75.4
+    },
+    {
+      "month": "2021-08",
+      "value": 73.96
+    },
+    {
+      "month": "2021-09",
+      "value": 67.78
+    },
+    {
+      "month": "2021-10",
+      "value": 56.95
+    },
+    {
+      "month": "2021-11",
+      "value": 45.07
+    },
+    {
+      "month": "2021-12",
+      "value": 39.34
+    },
+    {
+      "month": "2022-01",
+      "value": 31.17
+    },
+    {
+      "month": "2022-02",
+      "value": 33.66
+    },
+    {
+      "month": "2022-03",
+      "value": 44.08
+    },
+    {
+      "month": "2022-04",
+      "value": 50.67
+    },
+    {
+      "month": "2022-05",
+      "value": 61.92
+    },
+    {
+      "month": "2022-06",
+      "value": 70.79
+    },
+    {
+      "month": "2022-07",
+      "value": 76.39
+    },
+    {
+      "month": "2022-08",
+      "value": 74.59
+    },
+    {
+      "month": "2022-09",
+      "value": 68.02
+    },
+    {
+      "month": "2022-10",
+      "value": 55.18
+    },
+    {
+      "month": "2022-11",
+      "value": 40.96
+    },
+    {
+      "month": "2022-12",
+      "value": 33.12
+    },
+    {
+      "month": "2023-01",
+      "value": 35.08
+    },
+    {
+      "month": "2023-02",
+      "value": 36.34
+    },
+    {
+      "month": "2023-03",
+      "value": 40.53
+    },
+    {
+      "month": "2023-04",
+      "value": 51.28
+    },
+    {
+      "month": "2023-05",
+      "value": 62.37
+    },
+    {
+      "month": "2023-06",
+      "value": 68.99
+    },
+    {
+      "month": "2023-07",
+      "value": 75.65
+    },
+    {
+      "month": "2023-08",
+      "value": 74.35
+    },
+    {
+      "month": "2023-09",
+      "value": 67.75
+    },
+    {
+      "month": "2023-10",
+      "value": 56.03
+    },
+    {
+      "month": "2023-11",
+      "value": 44.22
+    },
+    {
+      "month": "2023-12",
+      "value": 39.76
+    },
+    {
+      "month": "2024-01",
+      "value": 31.86
+    },
+    {
+      "month": "2024-02",
+      "value": 40.78
+    },
+    {
+      "month": "2024-03",
+      "value": 44.94
+    },
+    {
+      "month": "2024-04",
+      "value": 53.6
+    },
+    {
+      "month": "2024-05",
+      "value": 62.26
+    },
+    {
+      "month": "2024-06",
+      "value": 71.8
+    },
+    {
+      "month": "2024-07",
+      "value": 75.7
+    },
+    {
+      "month": "2024-08",
+      "value": 74.01
+    },
+    {
+      "month": "2024-09",
+      "value": 68.61
+    },
+    {
+      "month": "2024-10",
+      "value": 58.93
+    },
+    {
+      "month": "2024-11",
+      "value": 45.14
+    },
+    {
+      "month": "2024-12",
+      "value": 38.16
+    }
+  ],
+  "notice": "National monthly area-average temperature across the contiguous United States, excluding Alaska and Hawaii. Historical context only; these values do not represent airport conditions, forecasts, disruption, or operational risk."
+}

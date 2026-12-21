@@ -69,3 +69,36 @@ an upstream timeout produces an explicit unavailable response. The fixed MCP
 resource `icerx://climate/contiguous-us-mean-temperature` covers 2020–2024.
 These are not airport observations, forecasts, closure evidence, flight rules,
 or a causal input to the financial sensitivity model.
+
+
+The static site and standalone MCP package bundle the **60** national NOAA
+points for 2020–2024 from the [fixed NOAA JSON query](https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/national/time-series/110/tavg/1/0/2020-2024.json).
+They are labelled `frozen_demo`; static Pages never contacts the data API.
+Refresh with `python scripts/refresh_demo.py --dataset climate --write` after
+installing the project. The artifact records the acquisition time and original
+response fingerprint. The fingerprint is not a provider signature.
+
+## BTS historical U.S. carrier demand
+
+The separately labelled [BTS Monthly Transportation Statistics](https://data.bts.gov/Research-and-Statistics/Monthly-Transportation-Statistics/crem-w557)
+panel is a frozen 24-month selection (2024–2025), in scheduled passenger boardings
+on U.S. carriers, national level, not seasonally adjusted. BTS metadata labels
+the dataset **Public Domain U.S. Government**. All three published categories
+are kept independently. They may differ slightly from their arithmetic sum
+because the source rounds them. Boarding counts are not unique people,
+airport-level traffic, positions, delays or congestion, and are not combined
+with the climate panel to infer operational risk. No OpenSky data is bundled.
+[OpenSky's terms](https://opensky-network.org/about/terms-of-use) require
+permission for integration into a live product and restrict redistribution.
+
+## Compared archive editions
+
+`GET /v1/snapshots?limit=15` lists verified OurAirports editions without
+fetching an upstream replacement. Compare a chronologically ordered pair with
+`GET /v1/snapshots/diff?before=…&after=…&domain=coverage&country=CA`.
+Both the frozen payload integrity and source metadata are checked. The
+`changes` field is retained for existing clients; `diffs` adds numeric
+before/after, signed absolute and relative deltas, direction, unit, and
+`relative_status`. A zero baseline has no relative percentage. Absent data
+stays null. Relative comparison is on stored country inventory counts or
+shares, not observed service performance or economics.

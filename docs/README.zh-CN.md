@@ -29,7 +29,9 @@ npm --prefix web run preview
 ```
 
 打开命令输出的本地地址。首次构建需下载依赖。Linux/macOS 也可执行
-`./scripts/demo.sh`。公开 Pages 和本地冻结版都不需要密钥。
+`./scripts/demo.sh`。公开 Pages 和本地冻结版都不需要密钥。覆盖度页面另有两张
+可按需展开的历史数据表：NOAA 美国本土 48 州月均温（2020–2024）、
+BTS 全国定期客运登机人次（2024–2025）。两者有来源及校验值，不代表机场实时天气、拥堵或延误。
 
 ## 启动完整研究环境
 
@@ -84,7 +86,36 @@ Python API 提供国别目录覆盖、定性产业链以及单独口径的 World
 旧的根目录 Python 导入仍可用，但会发出 `DeprecationWarning`，计划在 Python
 包 2.0 移除；请改用 `icerx_data` 下的模块。命令行名称目前不变。
 
+自托管后，在 **数据溯源 → 对比归档版本** 里选两个真实目录版本和一个国家，可导出
+Markdown、JSON。只有捕获两份不同的存档才会出结果。基期为零或数据缺失时不计算相对
+变化率。静态演示没有历史库；价值链示意和经济假设也不视为历史观测。
+
 ## MCP、测试与贡献
+
+独立 MCP 包只依赖 Node。打包：`node agent/mcp/pack.mjs /absolute/destination`。
+把生成的 tarball 放到客户端可访问的位置，可在 Cursor、Claude Desktop 等支持
+stdio 的客户端配置（路径按实际位置修改）：
+
+```json
+{
+  "mcpServers": {
+    "icerx-aviation": {
+      "command": "npx",
+      "args": ["--yes", "--package=/absolute/destination/icerx-aviation-mcp-2.1.0.tgz", "aviation-mcp", "--offline"]
+    }
+  }
+}
+```
+
+首次安装依赖可能联网，安装后 `--offline` 不联网、无需 Python 或模型。
+它能查随附的国家汇总及 NOAA 冻结序列，不会替你生成历史归档。已自托管数据服务时
+可去掉 `--offline`。此命令使用本地 tarball，不表示已经在 npm 注册表发布。
+[独立包详情](../agent/mcp/README.md)。
+
+四项研究技能分别是：**覆盖度**（国别目录统计及口径）、**快照溯源**（哈希、时间
+及排除项）、**商业情景**（基于显式假设的成本试算）、**扰动影响**（限定在明确输入
+的压力测试，不估算真实机场运行影响）。
+
 
 运行 `npm --prefix agent ci` 后，本地 MCP 客户端可将 `node` 设为命令，
 把 `agent/src/mcp-server.mjs` 的绝对路径作为参数，并启动数据服务。
@@ -111,7 +142,7 @@ MCP 本身不读取模型密钥。客户端如支持以下配置格式，把路�
 python -m pip install -e '.[test]'
 python -m pytest -q
 npm --prefix agent test
-npm --prefix web test
+npm --prefix web test  # 包含 Chromium 端到端检查
 npm --prefix web run build
 ```
 

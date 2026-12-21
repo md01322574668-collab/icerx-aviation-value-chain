@@ -2,7 +2,7 @@ import { parseCoverage, parseGraph } from '../contracts';
 
 const assets = import.meta.env.BASE_URL;
 
-export async function bundle(name: 'coverage' | 'value-chain' | 'economics'): Promise<unknown> {
+export async function bundle(name: 'coverage' | 'value-chain' | 'economics' | 'climate' | 'bts-demand'): Promise<unknown> {
   const response = await fetch(assets + 'demo/' + name + '.json', {signal: AbortSignal.timeout(12000)});
   if (!response.ok) throw new Error('missing_bundle');
   return response.json();

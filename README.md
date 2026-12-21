@@ -35,6 +35,9 @@ On Windows or without Bash, run `npm --prefix web ci`,
 The 16-country edition is a **real, frozen aggregate dataset**; no model processes
 your question in demo mode. The industry dependency graph is **qualitative and
 unweighted**, not an estimate of payment flows or ticket margins. Numerical scenario illustrations are opt-in and labelled as assumptions, not observed segment economics.
+Open the historical context panels for 60 NOAA monthly U.S. mean temperatures
+and 24 BTS monthly U.S. scheduled passenger-boarding counts. They are loaded
+only when opened and require no live data request.
 
 ## Modes and architecture
 
@@ -118,6 +121,29 @@ chat does not accept URLs or upload snapshots.
 
 ## MCP and commercial scenarios
 
+The standalone [MCP tarball](agent/mcp/README.md) works without cloning the
+repository on the client machine once a trusted local tarball is available.
+It uses Node, not Python or a model, in offline mode. Build it from this
+checkout with `node agent/mcp/pack.mjs /absolute/destination`, then use the
+following configuration in a stdio client (for example Cursor or Claude Desktop):
+
+```json
+{
+  "mcpServers": {
+    "icerx-aviation": {
+      "command": "npx",
+      "args": ["--yes", "--package=/absolute/destination/icerx-aviation-mcp-2.1.0.tgz", "aviation-mcp", "--offline"]
+    }
+  }
+}
+```
+
+No npm registry publication is implied. Initial dependency installation may
+need npm network access; the installed offline process does not. The local
+artifact contains public OurAirports aggregates and a fixed NOAA series, not
+private archives. For a connected data service, omit `--offline`.
+
+
 Install the Node dependencies and run the data API. Add this entry to a local
 MCP client's stdio configuration (replace the absolute checkout path):
 
@@ -191,8 +217,17 @@ if you expose the service beyond localhost.
 
 ## Reproduce a snapshot comparison
 
-Archive the CSV editions independently; this repo does not include large data
-files. Preserve the source date alongside each download.
+In a self-hosted console, open **Provenance → Compare archived editions**.
+Configure `ICERX_AVIATION_ARCHIVE` on the data service (Compose uses a local
+named volume), then let it capture two distinct live source editions.
+The comparison verifies both stored editions, reports percentage-point versus
+relative changes distinctly, and exports Markdown or JSON. Zero baselines and
+missing values are explicit. The static site has one edition and never fetches
+a backend or fabricates history. Economics and qualitative value-chain diagrams
+are not measured historical snapshots.
+
+You can separately archive your own CSV editions for CLI comparison. This repo
+does not include those raw files. Preserve the source date for each download.
 
 ```sh
 aviation-value-chain --compare-to archive/previous.csv --snapshot archive/current.csv \

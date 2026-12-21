@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: archived coverage and model-free tooling
+
+- Compare two verified archived coverage editions and export the result.
+- Add frozen NOAA climate and BTS carrier demand panels to the no-key terminal.
+- Provide a standalone MCP tarball with local or explicitly offline execution.
+- Extend the browser gate to test static/no-network and archive interactions.
+
 ## Reviewer handoff polish
 
 - Improve the repository's public entrance, bilingual quickstarts and real

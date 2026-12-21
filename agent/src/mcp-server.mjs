@@ -19,6 +19,7 @@ const SNAPSHOT_RESOURCE = 'icerx://snapshots/latest';
 const SNAPSHOT_SOURCE = 'https://ourairports.com/data/';
 const CLIMATE_RESOURCE = 'icerx://climate/contiguous-us-mean-temperature';
 const NOAA_MONTHLY = 'https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/national/time-series/110/tavg/1/0/1991-2024.json';
+const NOAA_FROZEN_MONTHLY = NOAA_MONTHLY.replace('1991-2024.json', '2020-2024.json');
 const NOAA_METHOD = 'https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00005';
 const CLIMATE_MONTHS = Array.from({length:60}, (_,index) =>
   `${2020+Math.floor(index/12)}-${String(index%12+1).padStart(2,'0')}`);
@@ -60,10 +61,12 @@ function verifiedMetadata(index) {
   }, notice:'Archive index metadata only. Acquisition time is not a record verification date.'};
 }
 
-function verifiedRegionalClimate(raw) {
+function verifiedRegionalClimate(raw, frozenDemo) {
+  const source = frozenDemo ? NOAA_FROZEN_MONTHLY : NOAA_MONTHLY;
+  const modes = frozenDemo ? ['frozen_demo'] : ['live','cache','stale_cache'];
   if (raw?.region !== 'contiguous_us' || raw.indicator !== 'mean_temperature' || raw.unit !== '°F' ||
-      raw.source_url !== NOAA_MONTHLY || raw.methodology_url !== NOAA_METHOD ||
-      !['live','cache','stale_cache'].includes(raw.mode) || typeof raw.sha256 !== 'string' ||
+      raw.source_url !== source || raw.methodology_url !== NOAA_METHOD ||
+      !modes.includes(raw.mode) || typeof raw.sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(raw.sha256) || typeof raw.acquired_at !== 'string' ||
       !timestamp.test(raw.acquired_at) || !Number.isFinite(Date.parse(raw.acquired_at)) ||
       raw.coverage_start_year !== 1991 || raw.coverage_end_year !== 2024 ||
@@ -89,7 +92,7 @@ function resultEnvelope(result,evidence) {
     content:[{type:'text', text:JSON.stringify(structuredContent)}]};
 }
 
-export function createMcpServer({dataBase = 'http://127.0.0.1:8000', fetchImpl = globalThis.fetch, maxActive = 2} = {}) {
+export function createMcpServer({dataBase = 'http://127.0.0.1:8000', fetchImpl = globalThis.fetch, maxActive = 2, frozenDemo = false} = {}) {
   if (!Number.isInteger(maxActive) || maxActive < 1 || maxActive > 4) {
     throw new TypeError('MCP concurrency must be an integer from one to four.');
   }
@@ -172,7 +175,7 @@ export function createMcpServer({dataBase = 'http://127.0.0.1:8000', fetchImpl =
     name:'historical-regional-climate-context',uri:CLIMATE_RESOURCE,title:'Historical climate context for the contiguous U.S.',
     description:'Monthly contiguous-U.S. regional mean temperature for 2020–2024. Historical context only; no airport, forecast or operational data.',
     path:'/v1/climate/monthly?region=contiguous_us&indicator=mean_temperature&start_year=2020&end_year=2024',
-    normalize:verifiedRegionalClimate,unavailable:{status:'unavailable',series:[]},
+    normalize:(raw) => verifiedRegionalClimate(raw,frozenDemo),unavailable:{status:'unavailable',series:[]},
   });
   return server;
 }

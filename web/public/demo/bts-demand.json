@@ -1,0 +1,176 @@
+{
+  "schema_version": "1",
+  "source": {
+    "title": "U.S. Bureau of Transportation Statistics | Monthly Transportation Statistics",
+    "url": "https://data.bts.gov/Research-and-Statistics/Monthly-Transportation-Statistics/crem-w557",
+    "query_url": "https://data.bts.gov/resource/crem-w557.json?%24select=date%2Cu_s_airline_traffic_total_non_seasonally_adjusted%2Cu_s_airline_traffic_domestic_non_seasonally_adjusted%2Cu_s_airline_traffic_international_non_seasonally_adjusted&%24where=date+%3E%3D+%272024-01-01T00%3A00%3A00.000%27+AND+date+%3C+%272026-01-01T00%3A00%3A00.000%27&%24order=date+ASC&%24limit=24",
+    "metadata_url": "https://data.bts.gov/api/views/crem-w557.json",
+    "definition_url": "https://www.bts.gov/newsroom/december-2025-us-airline-traffic-data-down-26-same-month-last-year",
+    "license": "Public Domain U.S. Government",
+    "license_url": "https://www.usa.gov/government-works",
+    "retrieved_at": "2026-12-21T10:10:43Z",
+    "sha256": "c13eb7bb2f00aa20949ddd759254e71cffb9bb73e3deff576c1c4d2e44aade3b",
+    "response_bytes": 5801,
+    "upstream_last_modified": "Fri, 11 Dec 2026 17:46:15 GMT",
+    "catalog_rows_updated_at": "2026-12-11T17:46:32Z"
+  },
+  "scope": {
+    "geography": "United States",
+    "population": "U.S. carrier scheduled passenger enplanements",
+    "frequency": "monthly",
+    "seasonally_adjusted": false,
+    "unit": "passenger enplanements",
+    "notice": "Historical national U.S.-carrier totals; not unique travelers, all airline passengers, airport congestion, flight locations, delays or real-time activity. Source periods are reported with a lag and may be revised. The published total, domestic and international series are retained independently; rounding may prevent exact reconciliation."
+  },
+  "period": {
+    "start": "2024-01",
+    "end": "2025-12",
+    "months": 24
+  },
+  "rows": [
+    {
+      "month": "2024-01",
+      "total": 70060000,
+      "domestic": 59811000,
+      "international": 10249000
+    },
+    {
+      "month": "2024-02",
+      "total": 70399000,
+      "domestic": 61000000,
+      "international": 9399000
+    },
+    {
+      "month": "2024-03",
+      "total": 84854000,
+      "domestic": 73235000,
+      "international": 11619000
+    },
+    {
+      "month": "2024-04",
+      "total": 81241000,
+      "domestic": 70588000,
+      "international": 10653000
+    },
+    {
+      "month": "2024-05",
+      "total": 87086000,
+      "domestic": 75830000,
+      "international": 11256000
+    },
+    {
+      "month": "2024-06",
+      "total": 89731000,
+      "domestic": 77184000,
+      "international": 12547000
+    },
+    {
+      "month": "2024-07",
+      "total": 91809000,
+      "domestic": 78804000,
+      "international": 13005000
+    },
+    {
+      "month": "2024-08",
+      "total": 86821000,
+      "domestic": 74819000,
+      "international": 12002000
+    },
+    {
+      "month": "2024-09",
+      "total": 77500000,
+      "domestic": 68010000,
+      "international": 9490000
+    },
+    {
+      "month": "2024-10",
+      "total": 82832000,
+      "domestic": 73071000,
+      "international": 9761000
+    },
+    {
+      "month": "2024-11",
+      "total": 77074000,
+      "domestic": 67699000,
+      "international": 9375000
+    },
+    {
+      "month": "2024-12",
+      "total": 83339000,
+      "domestic": 72100000,
+      "international": 11239000
+    },
+    {
+      "month": "2025-01",
+      "total": 70744000,
+      "domestic": 60388000,
+      "international": 10356000
+    },
+    {
+      "month": "2025-02",
+      "total": 67209000,
+      "domestic": 58228000,
+      "international": 8981000
+    },
+    {
+      "month": "2025-03",
+      "total": 83674000,
+      "domestic": 72243000,
+      "international": 11431000
+    },
+    {
+      "month": "2025-04",
+      "total": 80404000,
+      "domestic": 69614000,
+      "international": 10790000
+    },
+    {
+      "month": "2025-05",
+      "total": 85277000,
+      "domestic": 74251000,
+      "international": 11026000
+    },
+    {
+      "month": "2025-06",
+      "total": 88679000,
+      "domestic": 76327000,
+      "international": 12352000
+    },
+    {
+      "month": "2025-07",
+      "total": 92180000,
+      "domestic": 78880000,
+      "international": 13300000
+    },
+    {
+      "month": "2025-08",
+      "total": 86766000,
+      "domestic": 74477000,
+      "international": 12289000
+    },
+    {
+      "month": "2025-09",
+      "total": 76819000,
+      "domestic": 67397000,
+      "international": 9422000
+    },
+    {
+      "month": "2025-10",
+      "total": 84164000,
+      "domestic": 74270000,
+      "international": 9894000
+    },
+    {
+      "month": "2025-11",
+      "total": 74849000,
+      "domestic": 65435000,
+      "international": 9414000
+    },
+    {
+      "month": "2025-12",
+      "total": 81187000,
+      "domestic": 69889000,
+      "international": 11298000
+    }
+  ]
+}

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsc --target ES2022 --module ESNext --moduleResolution bundler --outDir .test-build src/contracts.ts && node --test test/*.test.mjs && npm run test:browser",
+    "test": "tsc --target ES2022 --module ESNext --moduleResolution bundler --outDir .test-build src/contracts.ts src/data-context.ts && node --test test/*.test.mjs && npm run test:browser",
     "test:browser": "node --test test/*.e2e.mjs"
   },
   "devDependencies": {

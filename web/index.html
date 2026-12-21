@@ -77,6 +77,14 @@
           </table>
         </div>
         <p class="fine" data-i18n="flagCaveat">A scheduled-service flag is a catalogue field; it does not measure actual service frequency or traffic.</p>
+        <details id="climate-panel" class="chain-list">
+          <summary data-i18n="climateHistorical">Historical climate context</summary>
+          <div id="climate-content" aria-live="polite"></div>
+        </details>
+        <details id="bts-panel" class="chain-list">
+          <summary data-i18n="btsDemand">Historical U.S. air travel demand</summary>
+          <div id="bts-content"></div>
+        </details>
       </section>
       <section class="panel center-panel" id="panel-chain" aria-labelledby="chain-title" hidden>
         <header class="panel-head"><div><p class="overline" data-i18n="chainCode">03 / INDUSTRY STRUCTURE</p><h2 id="chain-title" data-i18n="chain">Value-chain map</h2></div><span class="pill replay" data-i18n="unweighted">UNWEIGHTED</span></header>
@@ -122,6 +130,10 @@
       <p class="overline" data-i18n="provenanceCode">05 / SOURCE INSPECTOR</p>
       <h2 id="provenance-title" data-i18n="provenance">Provenance</h2>
       <div id="edition"></div>
+      <details id="archive-panel" class="chain-list">
+        <summary data-i18n="compareEditions">Compare archived editions</summary>
+        <div id="archive-content"></div>
+      </details>
       <div id="graph-sources"></div>
       <div id="agent-sources" class="report-evidence" hidden></div>
     </aside>

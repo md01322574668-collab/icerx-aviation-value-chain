@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SOURCE_URL = ("https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/"
               "national/time-series/110/tavg/1/0/1991-2024.json")
+DEMO_SOURCE_URL = SOURCE_URL.replace("1991-2024.json", "2020-2024.json")
 METHODOLOGY_URL = (
     "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00005"
 )
@@ -21,9 +22,7 @@ MAX_WINDOW_YEARS = 10
 NOTICE = ("National monthly area-average temperature across the contiguous United States, "
           "excluding Alaska and Hawaii. Historical context only; these values do not represent "
           "airport conditions, forecasts, disruption, or operational risk.")
-_MONTHS = frozenset(
-    f"{year}{month:02d}" for year in range(START_YEAR, END_YEAR + 1) for month in range(1, 13)
-)
+
 
 
 class ClimateUnavailable(RuntimeError):
@@ -72,11 +71,13 @@ class _RejectRedirect(HTTPRedirectHandler):
         return None
 
 
-def _read_source() -> bytes:
-    request = Request(SOURCE_URL, headers={"User-Agent": "icerx-aviation-historical-climate/1.0",
+def _read_source(url: str = SOURCE_URL) -> bytes:
+    if url not in {SOURCE_URL, DEMO_SOURCE_URL}:
+        raise ClimateUnavailable("Unexpected NOAA source URL.")
+    request = Request(url, headers={"User-Agent": "icerx-aviation-historical-climate/1.0",
                                           "Accept": "application/json"})
     with build_opener(_RejectRedirect()).open(request, timeout=8) as response:
-        if response.geturl() != SOURCE_URL or response.headers.get_content_type() != "application/json":
+        if response.geturl() != url or response.headers.get_content_type() != "application/json":
             raise ClimateUnavailable("Unexpected NOAA edition response.")
         return response.read(MAX_BYTES + 1)
 
@@ -90,7 +91,7 @@ def _unique_pairs(items):
     return result
 
 
-def _parse(raw: bytes) -> tuple[ClimatePoint, ...]:
+def _parse(raw: bytes, start_year: int = START_YEAR) -> tuple[ClimatePoint, ...]:
     if not raw or len(raw) > MAX_BYTES:
         raise ClimateUnavailable("NOAA response was empty or oversized.")
     doc = json.loads(raw, object_pairs_hook=_unique_pairs)
@@ -99,7 +100,9 @@ def _parse(raw: bytes) -> tuple[ClimatePoint, ...]:
             or desc["units"] != "Degrees Fahrenheit"):
         raise ClimateUnavailable("NOAA region, measure, or units changed.")
     rows = doc["data"]
-    if not isinstance(rows, dict) or rows.keys() != _MONTHS:
+    if not isinstance(rows, dict) or rows.keys() != {
+        f"{year}{month:02d}" for year in range(start_year, END_YEAR + 1) for month in range(1, 13)
+    }:
         raise ClimateUnavailable("NOAA edition does not cover every expected historical month.")
     ordered = []
     for month, row in sorted(rows.items()):

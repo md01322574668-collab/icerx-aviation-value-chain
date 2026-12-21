@@ -1,10 +1,10 @@
 """FastAPI entry point for aggregate indicators (no airport-level endpoints)."""
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
-from icerx_data.domain.coverage import CoverageReport, Sort, compare, coverage_csv, normalize_country, select
+from icerx_data.domain.coverage import CoverageReport, Sort, coverage_csv, normalize_country, select
 from icerx_data.providers.noaa_climate import ClimateQuery, ClimateSeries, ClimateUnavailable, NOAAClimateProvider
 from icerx_data.providers.ourairports import Repository, SourceFailure, default_repository
 
@@ -13,6 +13,7 @@ from icerx_data.domain.providers_status import ProviderCapabilities, provider_ca
 from icerx_data.domain.value_chain import ValueChain, civilian_value_chain
 from icerx_data.providers.world_bank import HistoricalSourceError, PassengerHistory, WBPassengerProvider
 from icerx_data.snapshots.archive import ArchiveUnavailable, EditionComparison, EditionDetail, EditionIndex
+from icerx_data.snapshots.diff import IncomparableEditions, coverage_diff
 
 DISCLAIMER = "Coverage and data quality indicators from OurAirports. Not traffic, safety, or operational data."
 CountryQuery = Annotated[list[str] | None, Query(max_length=50)]
@@ -138,13 +139,21 @@ def create_app(repository: Repository | None = None, passengers: WBPassengerProv
         return editions
 
     @app.get("/v1/snapshots/diff", response_model=EditionComparison)
-    def edition_diff(before: EditionQuery, after: EditionQuery, country: CountryQuery = None):
-        """Compare two locally archived editions without interpreting inventory churn as events."""
+    def edition_diff(request: Request, before: EditionQuery, after: EditionQuery,
+                     country: CountryQuery = None,
+                     domain: Literal["coverage", "value_chain", "economics"] = "coverage"):
+        """Compare exact archived coverage editions; illustrative scenarios are not observations."""
+        if any(len(request.query_params.getlist(field)) > 1 for field in ("before", "after", "domain")):
+            raise HTTPException(422, "Duplicate archive edition or domain parameters are not accepted.")
+        if domain != "coverage":
+            raise HTTPException(422, "Only coverage has archived observations. "
+                                     "Value-chain and economics scenarios are not historical data.")
         codes = normalized_codes(country or [])
-        (left, old), (right, new) = archived(before, after)
-        if left.acquired_at > right.acquired_at:
-            raise HTTPException(422, "Before edition must not be newer than after edition.")
-        return EditionComparison(before=left, after=right, changes=compare(old, new, codes))
+        left, right = archived(before, after)
+        try:
+            return coverage_diff(left, right, codes)
+        except IncomparableEditions as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/v1/snapshots/{snapshot_id}", response_model=EditionDetail)
     def edition_detail(snapshot_id: EditionPath, country: CountryQuery = None):

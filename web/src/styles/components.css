@@ -151,3 +151,15 @@ summary { color:var(--accent); cursor:pointer; font-size:.79rem; }
   border-color:transparent; font:.75rem var(--mono); line-height:1.4; vertical-align:baseline;
 }
 .export-actions button { min-height:35px; font:.76rem var(--mono); }
+
+
+#climate-content .table-scroll, #bts-content .table-scroll { max-height: 20rem; overflow: auto; }
+#climate-content .checksum, #bts-content .checksum, #archive-results .checksum { display: block; overflow-wrap: anywhere; }
+.archive-form { display: grid; gap: .4rem; margin-block: .65rem; min-width: 0; }
+.archive-form select { width: 100%; min-width: 0; }
+#archive-results { min-width: 0; }
+#archive-results .actions { flex-wrap: wrap; margin-top: .5rem; }
+#archive-results [data-change="up"], #archive-results [data-change="down"] { font-weight: 700; }
+
+#archive-results [data-change="up"] { color: #10b981; }
+#archive-results [data-change="down"] { color: #ef6a6a; }

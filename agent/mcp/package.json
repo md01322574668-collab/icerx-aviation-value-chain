@@ -1,0 +1,11 @@
+{
+  "name": "@icerx/aviation-mcp",
+  "version": "2.1.0",
+  "description": "Read-only MCP access to verified national civil aviation aggregates",
+  "type": "module",
+  "engines": {"node": ">=22.19.0"},
+  "bin": {"aviation-mcp": "./src/mcp-cli.mjs"},
+  "files": ["src", "data", "README.md", "LICENSE"],
+  "license": "MIT",
+  "dependencies": {"@modelcontextprotocol/server": "2.6.0", "zod": "4.6.7"}
+}
