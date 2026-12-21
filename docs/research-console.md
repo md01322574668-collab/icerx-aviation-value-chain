@@ -170,8 +170,7 @@ native Ollama). A dormant model or a model without tool calls is not a fallback.
 
 ### Demo and release deployment
 
-The optional static-only GitHub Pages workflow example (see `deploy/workflow-examples/`) is not active. Once approved and installed, it is manually dispatched after enabling
-Pages with GitHub Actions as its source. It publishes built HTML/CSS/JS and the
+The static-only GitHub Pages workflow is manually dispatched on `main` after enabling Pages with GitHub Actions as its source. It publishes built HTML/CSS/JS and the
 tracked public snapshot only. It never publishes model config, a cache volume,
 the Node agent, API keys or a public model-backed endpoint. Keep BYOK
 deployments private unless you have added operator authentication and spending
