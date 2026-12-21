@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import test from 'node:test';
@@ -48,6 +53,20 @@ async function fixtureServer(t, handler) {
   return { base: 'http://127.0.0.1:' + server.address().port + '/v1', calls };
 }
 
+function dataFixture() {
+  return Response.json({
+      mode: 'live',
+      source: { url: 'https://davidmegginson.github.io/ourairports-data/airports.csv',
+        acquired_at: '2026-12-21T05:00:00Z', sha256: 'b'.repeat(64) },
+      audit: { total_rows: 10, included: 10, closed: 0, invalid_country: 0,
+        invalid_identifier: 0, unknown_type: 0, duplicate_identifier: 0 },
+      countries: [{ country: 'CA', listed_sites: 10, scheduled_sites: 2, iata_coded_sites: 3,
+        scheduled_status_missing: 1, invalid_iata_codes: 0, scheduled_share_pct: 20,
+        by_type: { small_airport: 10 } }],
+      missing_countries: [],
+    });
+}
+
 test('official Pi model adapter and Agent execute an allowlisted tool then cite its observed evidence', async (t) => {
   let reads = 0;
   const mock = await fixtureServer(t, (res, _call, n) => {
@@ -62,17 +81,7 @@ test('official Pi model adapter and Agent execute an allowlisted tool then cite 
     reads++;
     assert.equal(url.pathname, '/v1/countries');
     assert.equal(url.searchParams.get('country'), 'CA');
-    return Response.json({
-      mode: 'live',
-      source: { url: 'https://davidmegginson.github.io/ourairports-data/airports.csv',
-        acquired_at: '2026-12-21T05:00:00Z', sha256: 'b'.repeat(64) },
-      audit: { total_rows: 10, included: 10, closed: 0, invalid_country: 0,
-        invalid_identifier: 0, unknown_type: 0, duplicate_identifier: 0 },
-      countries: [{ country: 'CA', listed_sites: 10, scheduled_sites: 2, iata_coded_sites: 3,
-        scheduled_status_missing: 1, invalid_iata_codes: 0, scheduled_share_pct: 20,
-        by_type: { small_airport: 10 } }],
-      missing_countries: [],
-    });
+    return dataFixture();
   } });
   assert.equal(engine.available, true);
   const result = await engine.ask('How many Canadian inventory records have a scheduled flag?');
@@ -169,4 +178,100 @@ test('explicit source-validity questions cite methodology without waiting for a 
     assert.ok(result.evidence.some((item) => item.url.endsWith('data-dictionary.html')));
   }
   assert.equal(mock.calls.length, 0);
+});
+
+test('the second Pi Agent uses its own model/key, sees actual counts, and cannot rewrite', async (t) => {
+  const primary = await fixtureServer(t, (res, _call, n) => {
+    if (n === 1) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role: 'assistant', content: 'Canada: 10 catalogued sites.'}), chunk({}, 'stop')]);
+  });
+  const review = await fixtureServer(t, (res) =>
+    sse(res, [chunk({role:'assistant', content:'PASS'}), chunk({}, 'stop')]));
+  const engine = createResearchEngine({...models, modelBase: primary.base,
+    fetchImpl: dataFixture, style: 'briefing',
+    reviewer: {...models, model: 'test-review', apiKey: 'fixture-review-only', modelBase: review.base}});
+  const answer = await engine.ask('What is the Canadian count?');
+  assert.equal(answer.answer, 'Canada: 10 catalogued sites.');
+  assert.match(primary.calls[0].body.messages[0].content, /executive briefing/i);
+  assert.equal(review.calls.length, 1);
+  const {body, headers} = review.calls[0];
+  assert.equal(headers.authorization, 'Bearer fixture-review-only');
+  assert.equal(body.model, 'test-review');
+  assert.ok(!body.tools?.length);
+  const content = body.messages.at(-1).content;
+  const payload = JSON.parse(typeof content === 'string' ? content : content.map((part) => part.text).join(''));
+  assert.match(payload.results[0].content[0], /"listed_sites":10/);
+  assert.doesNotMatch(JSON.stringify(body), /fixture-key-not-a-secret/);
+  assert.equal(answer.evidence.length, 1);
+});
+
+test('review rejection and invalid decisions withhold draft, but fixed methodology never calls reviewer', async (t) => {
+  const primary = await fixtureServer(t, (res, _call, n) => {
+    if (n % 2) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role:'assistant', content:'Draft from researcher.'}), chunk({}, 'stop')]);
+  });
+  const review = await fixtureServer(t, (res, _call, n) =>
+    sse(res, [chunk({role:'assistant', content:n === 1 ? 'REJECT' : 'PASS and replace with other text'}), chunk({}, 'stop')]));
+  const engine = createResearchEngine({...models, modelBase: primary.base, fetchImpl: dataFixture,
+    reviewer: {...models, modelBase: review.base}});
+  const result = await engine.ask('Can I use this inventory to compare passenger traffic?');
+  assert.match(result.answer, /^No\./);
+  assert.equal(review.calls.length, 0);
+  await assert.rejects(engine.ask('What is the Canadian count?'), {code:'no_evidence'});
+  await assert.rejects(engine.ask('What is the Canadian count?'), {code:'no_evidence'});
+  assert.equal(review.calls.length, 2);
+});
+
+test('server entry loads profiles from disk and sends review only to the configured endpoint', async (t) => {
+  const primary = await fixtureServer(t, (res, _call, n) => {
+    if (n === 1) sse(res, [toolChunk(), chunk({}, 'tool_calls')]);
+    else sse(res, [chunk({role:'assistant', content:'Canada: 10 catalogued sites.'}), chunk({}, 'stop')]);
+  });
+  const review = await fixtureServer(t, (res) =>
+    sse(res, [chunk({role:'assistant', content:'PASS'}), chunk({}, 'stop')]));
+  const data = createServer(async (_req, res) => {
+    res.writeHead(200, {'content-type':'application/json'});
+    res.end(await dataFixture().text());
+  });
+  const reservation = createServer();
+  const directory = mkdtempSync(join(tmpdir(), 'icerx-server-'));
+  t.after(() => {
+    data.closeAllConnections();
+    data.close();
+    rmSync(directory, {recursive:true, force:true});
+  });
+  data.listen(0, '127.0.0.1');
+  await once(data, 'listening');
+  reservation.listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  const port = reservation.address().port;
+  await new Promise((done, reject) => reservation.close((err) => err ? reject(err) : done()));
+  const path = join(directory, 'research.json');
+  const profile = (model, apiKeyEnv, baseURL) => ({provider:'openai-compatible', model, apiKeyEnv, baseURL});
+  writeFileSync(path, JSON.stringify({version:1, style:'concise', models:{
+    primary:profile('from-config', 'AVIATION_MODEL_API_KEY', primary.base),
+    checker:profile('review-from-config', 'AVIATION_REVIEW_API_KEY', review.base),
+  }, agents:{research:'primary', review:'checker'}}));
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../src/server.mjs', import.meta.url))], {
+    env:{...process.env, HOST:'127.0.0.1', PORT:String(port), AVIATION_PUBLIC_ORIGIN:'',
+      AVIATION_RESEARCH_TIMEOUT_MS:'3000', AVIATION_RESEARCH_CONFIG:path,
+      AVIATION_DATA_BASE_URL:'http://127.0.0.1:' + data.address().port,
+      AVIATION_MODEL_API_KEY:'fixture-research', AVIATION_REVIEW_API_KEY:'fixture-review'},
+  });
+  t.after(() => child.kill());
+  child.stderr.resume();
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('native server did not come up')), 5000);
+    child.once('exit', (code) => {clearTimeout(timer); reject(new Error('server stopped: ' + code));});
+    child.stdout.once('data', () => {clearTimeout(timer); resolve();});
+  });
+  const origin = 'http://127.0.0.1:' + port;
+  assert.equal((await (await fetch(origin + '/api/health')).json()).agentConfigured,true);
+  const response = await fetch(origin + '/api/chat', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question:'What is the Canadian count?'})});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).answer, 'Canada: 10 catalogued sites.');
+  assert.equal(primary.calls[0].body.model, 'from-config');
+  assert.equal(review.calls[0].body.model, 'review-from-config');
 });

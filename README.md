@@ -40,11 +40,11 @@ uvicorn airport_api:app --host 127.0.0.1 --port 8000
 ```
 
 ```sh
+cp agent/config/research.example.json agent/config/research.local.json
+cp .env.example .env
+# Edit research.local.json to select a model; set the matching key in .env.
 cd agent
 npm ci
-# Set the model provider and ID; provide any API key securely in this process.
-export AVIATION_MODEL_PROVIDER=openai
-export AVIATION_MODEL_ID=gpt-4o-mini
 npm start
 ```
 
@@ -54,24 +54,20 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The OpenAI model ID above is an
-example, not a default or a bundled subscription; select a model available
-to you that supports tool calling. Without model credentials/configuration
-the health endpoint marks chat unavailable and returns a configuration
-error for questions; the existing data API and CLI still work. No example
-key is provided. Do not put a real key in the browser, Git, or a document.
+Open the local address printed by Vite. The model in the template is an
+example, not a default or a bundled subscription. Use a model with tool
+calling for research. Without model credentials/configuration, chat reports
+unavailable; the existing data API and CLI still work.
 
-### Model settings
+### Model and writing style
 
-| Server variable | Meaning |
-| --- | --- |
-| AVIATION_MODEL_PROVIDER | openai, anthropic, google, openrouter, or openai-compatible |
-| AVIATION_MODEL_ID | A tool-capable model supported by that provider |
-| AVIATION_MODEL_API_KEY | Server-side key; for a deliberately unauthenticated loopback runtime only, set a non-secret placeholder such as local-only |
-| AVIATION_MODEL_BASE_URL | Explicit administrator-controlled base URL for openai-compatible; HTTPS or loopback HTTP |
-| AVIATION_DATA_BASE_URL | Internal aggregate FastAPI origin; defaults to http://127.0.0.1:8000 |
-| AVIATION_PUBLIC_ORIGIN | Exact browser origin if reverse proxy uses a non-loopback hostname |
-| AVIATION_RESEARCH_TIMEOUT_MS | Default 45000; 1000–85000 for more time on local models |
+Keep model choices in `agent/config/research.local.json` and keys in the ignored
+root `.env` or a server secret manager. Pick a named model for `agents.research`
+and select `concise`, `analyst`, or `briefing`. One model is enough: the
+research agent does both tool use and drafting. A second Pi Agent can review
+the draft if you configure `agents.review` to reuse that model or select another
+profile. It cannot alter the draft or call tools. See
+[configuration and examples](docs/research-console.md#model-configuration).
 
 The console is single-turn; no conversation history or raw prompt is stored
 by the application. A configured remote model service will receive the

@@ -1,6 +1,6 @@
 {
   "name": "icerx-aviation-research-agent",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Pi Agent orchestration for country-level civil aviation research.",
   "type": "module",

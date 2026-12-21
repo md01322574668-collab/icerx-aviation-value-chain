@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "style": "analyst",
+  "models": {
+    "primary": {
+      "provider": "openai",
+      "model": "gpt-4o-mini",
+      "apiKeyEnv": "AVIATION_MODEL_API_KEY"
+    }
+  },
+  "agents": {
+    "research": "primary"
+  }
+}

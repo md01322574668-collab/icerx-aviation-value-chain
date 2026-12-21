@@ -11,6 +11,11 @@ services:
     build:
       context: ..
       dockerfile: deploy/agent.Dockerfile
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - ../agent/config:/app/config:ro
     environment:
       HOST: 0.0.0.0
       PORT: "8787"

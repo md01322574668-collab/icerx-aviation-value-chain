@@ -6,3 +6,5 @@
 **/.venv
 **/dist
 **/.pytest_cache
+
+**/research.local.json

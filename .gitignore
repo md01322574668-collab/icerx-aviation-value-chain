@@ -15,3 +15,6 @@ out/
 node_modules/
 dist/
 coverage/
+
+# Machine-local agent configuration
+/agent/config/research.local.json
