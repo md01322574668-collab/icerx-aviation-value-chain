@@ -90,13 +90,32 @@ After installing dependencies, the equivalent developer entry point is
 `npm --prefix agent run mcp` (use the direct Node command in clients so npm's
 banner does not reach the protocol stream).
 
-The client may pass `AVIATION_DATA_BASE_URL` as trusted process environment. The
-server advertises three bounded read-only tools: `country_coverage`,
-`coverage_methodology`, `edition_availability`. These tools share the same
-aggregate service and sanitization rules as the chat agent. MCP does not load
-model credentials or require an AI provider; launch it with only the environment
-it needs. The historical edition tool returns a limitation because no national
-historical archive is configured. MCP is stdio rather than a public listener.
+The client may pass `AVIATION_DATA_BASE_URL` as trusted process environment.
+MCP does not load model credentials, require an AI provider, invoke a browser,
+or listen on a public network port. It forwards only bounded GETs to the
+configured origin, and does not take arbitrary URLs, files, or shell inputs.
+
+The original tools remain available: `country_coverage`, `coverage_methodology`,
+and `edition_availability`. The latter does not compare archived differences.
+
+The read-only `unit_economics` and `fuel_cost_sensitivity` tools take the exact
+fields in the commercial `assumptions` object above, **as the direct tool
+arguments** (not nested). They require all six cost-share fields and an explicit
+currency, unit revenue and fuel shock; no case defaults are supplied. Results
+are deterministic calculations of operator assumptions, not observed financials,
+and do not accept route, aircraft, facility or operational fields.
+
+Two fixed resources are discoverable through `resources/list` and readable through
+`resources/read`:
+
+| URI | What it returns |
+|---|---|
+| `icerx://snapshots/latest` | Up to one verified-format local archive index entry, with snapshot ID, source edition SHA-256, acquisition UTC and country count. `status` is `available`, `disabled`, `empty`, or `unavailable`. The archive is read-only here, and no aggregate rows, private archive paths or raw records are exposed. |
+| `icerx://climate/contiguous-us-mean-temperature` | Fixed historical 2020–2024 contiguous-U.S. monthly regional mean temperatures, source acquisition and checksum. If validation or acquisition fails, returns `unavailable` with no series. Not airport observations, forecasts, route conditions or operational judgments. |
+
+The acquisition timestamp is not the date every record was verified. The archive
+metadata hash identifies the upstream source edition; MCP does not re-read the
+archive payload from that metadata-only resource.
 
 ## Optional compatible model profiles
 

@@ -1,22 +1,22 @@
 # ICERX Aviation Value Chain
 
-![ICERX Aviation Value Chain: public data, traceable evidence, clear limits](docs/assets/icerx-terminal.svg)
-
-**An open-source civil aviation research terminal focused on evidence and its limits.**
+**Compare public aviation data and trace every result to its source.**
 
 [![Verify](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[简体中文](docs/README.zh-CN.md) · [Live no-key demo](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [Reviewer checklist](docs/reviewer-checklist.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md)
+[简体中文](docs/README.zh-CN.md) · [Open demo · no key](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [Reviewer checklist](docs/reviewer-checklist.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md) · [Release readiness](docs/release-readiness.md)
+
+![15-second real no-key walkthrough: Canada and Australia coverage, hypothetical cost chart, frozen report and its source](docs/assets/demo-v1.gif)
 
 Explore a frozen edition of national civil aviation inventory, browse a qualitative
 industry value chain, or run evidence-backed questions with your own model. The
 tool never treats catalogued sites or scheduled-service flags as passenger traffic,
 actual flights, airport capacity, live operating status or safety measures.
 
-![Actual terminal: national coverage and source provenance for a frozen edition](docs/assets/coverage-v3.png)
+[Open a still screenshot](docs/assets/coverage-v3.png)
 
 [See the labelled hypothetical Sankey screenshot](docs/assets/illustrative-sankey-v3.png).
-Both captures show the no-key app, not model output.
+The 15-second recording shows actual browser interactions in no-key mode, not live model output.
 
 ## Try the no-key terminal
 
@@ -68,7 +68,7 @@ repository root.
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-uvicorn airport_api:app --host 127.0.0.1 --port 8000
+uvicorn icerx_data.api.app:app --host 127.0.0.1 --port 8000
 ```
 
 ```sh
@@ -116,6 +116,32 @@ movements, airline schedules, passenger volumes, capacity, or risk. For a
 versioned comparison of two offline CSV snapshots, continue using the CLI;
 chat does not accept URLs or upload snapshots.
 
+## MCP and commercial scenarios
+
+Install the Node dependencies and run the data API. Add this entry to a local
+MCP client's stdio configuration (replace the absolute checkout path):
+
+```json
+{
+  "mcpServers": {
+    "icerx-aviation": {
+      "command": "node",
+      "args": ["/absolute/path/icerx-aviation-value-chain/agent/src/mcp-server.mjs"],
+      "env": {"AVIATION_DATA_BASE_URL": "http://127.0.0.1:8000"}
+    }
+  }
+}
+```
+
+The MCP process does not require a model key. The resources list includes
+`icerx://snapshots/latest` (local index metadata) and an attributed NOAA historical
+regional context series. Compare Canada and Australia
+within one inventory edition, check snapshot provenance, or assess a fuel-cost
+change using explicitly supplied revenue and cost shares. The scenario residual
+is not a carrier's reported profit. See the
+[actual tool contracts](agent/README.md) and
+[review acceptance checks](docs/reviewer-checklist.md).
+
 ## Installation
 
 Python 3.11+.
@@ -137,7 +163,7 @@ the input edition; it is not a signature or proof of authorship.
 ## Serve the API or save a spreadsheet
 
 ```sh
-uvicorn airport_api:app --host 127.0.0.1 --port 8000
+uvicorn icerx_data.api.app:app --host 127.0.0.1 --port 8000
 ```
 
 ```sh

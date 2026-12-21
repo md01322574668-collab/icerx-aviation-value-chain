@@ -4,6 +4,7 @@ import type { Economics } from '../contracts';
 import { s } from '../state/store';
 import { el, node } from '../ui/dom';
 import { t } from '../ui/labels';
+import { chartColors, chartExportBar } from './ChartExportBar';
 
 let data: Economics | undefined;
 let pending: Promise<void> | undefined;
@@ -61,7 +62,12 @@ export function renderScenario() {
   }
   const chart=node('div',undefined,'scenario-chart');
   chart.hidden=true;chart.setAttribute('aria-hidden','true');
-  host.append(chart);
+  const exports=chartExportBar('scenario',()=>{
+    const plot=chart.querySelector('svg');
+    if(!plot||!chart.isConnected||!onScreen())return;
+    return {plot,title:t('scenarioTab'),disclosure:t('scenarioNote'),...chartColors(chart)};
+  });
+  host.append(exports.element,chart);
   const shock=data.sensitivity.fuel_shock_bp/100;
   host.append(node('p',t('shock')+': '+(shock>0?'+':'')+shock+'% · '+t('residual')+' '+denomination(data.sensitivity.baseline_margin)+
     ' → '+denomination(data.sensitivity.stressed_margin),'scenario-note'));
@@ -91,6 +97,7 @@ export function renderScenario() {
   void import('../charts/allocation').then(m=>{
     if(epoch!==id||!onScreen()||!chart.isConnected||!data)return;
     chart.hidden=false;
-    dispose=m.mountAllocation(chart,data,label,denomination,id=>selected(id,true));
+    dispose=m.mountAllocation(chart,data,label,denomination,share=>new Intl.NumberFormat(s.language,{style:'percent',maximumFractionDigits:2}).format(share),id=>selected(id,true));
+    exports.update();
   }).catch(()=>{chart.hidden=true;});
 }

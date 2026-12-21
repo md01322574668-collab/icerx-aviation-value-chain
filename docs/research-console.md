@@ -194,3 +194,9 @@ Operator-supplied scenario assumptions are independently validated and kept
 separate from measured data. The economics and sensitivity tools do not scrape a
 real route or infer an airline's actual costs. For the request shape and model
 configuration examples, see [Agent operation](../agent/README.md).
+
+The local MCP server exposes two additional deterministic commercial
+calculators using explicit operator assumptions, and fixed resources for
+latest local snapshot metadata and NOAA historical regional climate context.
+A disabled or empty archive is not evidence that no external edition exists.
+See [the precise request schemas](../agent/README.md#read-only-mcp).

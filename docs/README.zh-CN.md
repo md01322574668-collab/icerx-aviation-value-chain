@@ -1,14 +1,14 @@
 # ICERX 航空价值链研究终端
 
-![ICERX Aviation Value Chain](assets/icerx-terminal.svg)
-
-[English](../README.md) · [在线免 Key 演示](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [数据口径](../DATA.md) · [模型与部署](research-console.md) · [送审清单](reviewer-checklist.md)
+[English](../README.md) · [在线免 Key 演示](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [数据口径](../DATA.md) · [模型与部署](research-console.md) · [送审清单](reviewer-checklist.md) · [发版验收](release-readiness.md)
 
 ICERX 是一个以证据为先的开源民航研究工具。它能对比同一版公开目录里的国家级民航基础设施收录情况、浏览航空产业链环节，或使用自带的大模型提出有明确数据口径的问题。每个数字都应能说明来源、版本和统计边界。
 
-![真实界面：国家目录覆盖及同版证据](assets/coverage-v3.png)
+![15 秒真实免 Key 操作：对比加澳、查看假设桑基图、回放报告并核对出处](assets/demo-v1.gif)
 
-[查看标明假设口径的桑基图实拍](assets/illustrative-sankey-v3.png)。两张图均来自免 Key 界面，不是模型生成或实时输出。
+[查看静态截图](assets/coverage-v3.png)
+
+[查看标明假设口径的桑基图实拍](assets/illustrative-sankey-v3.png)。录屏来自真实浏览器的免 Key 界面，不是模型生成或实时输出。
 
 ## 体验方式
 
@@ -88,7 +88,24 @@ Python API 提供国别目录覆盖、定性产业链以及单独口径的 World
 
 运行 `npm --prefix agent ci` 后，本地 MCP 客户端可将 `node` 设为命令，
 把 `agent/src/mcp-server.mjs` 的绝对路径作为参数，并启动数据服务。
-MCP 本身不读取模型密钥，默认仅提供受限国家级读工具。
+MCP 本身不读取模型密钥。客户端如支持以下配置格式，把路径替换为你的仓库位置：
+
+```json
+{
+  "mcpServers": {
+    "icerx-aviation": {
+      "command": "node",
+      "args": ["/absolute/path/icerx-aviation-value-chain/agent/src/mcp-server.mjs"],
+      "env": {"AVIATION_DATA_BASE_URL": "http://127.0.0.1:8000"}
+    }
+  }
+}
+```
+
+可读取 `icerx://snapshots/latest` 的本地快照索引元数据和固定的 NOAA 区域历史气候资源。
+也可比较同一版的加拿大与澳大利亚，或给出明确的收入及成本假设，
+试算航油成本变化。输出的未分配余额不是航司实测利润。
+[Agent 文档](../agent/README.md)列出工具及参数。
 
 ```sh
 python -m pip install -e '.[test]'

@@ -113,3 +113,19 @@ test('v4 research stream carries separate evidence, delta, and completion frames
  assert.deepEqual(frames.map(f=>f.event),['stage','snapshot','delta','done']);
  assert.equal(parseAgentResult(frames[3].payload,'question').mode,'agent');
 });
+
+test('Markdown export keeps model HTML and unsafe links literal but preserves verified HTTPS evidence', () => {
+  const md=markdownReport({mode:'agent',question:'<script>alert(1)</script>',
+    answer:'[click](javascript:alert(2))\n<img src=x onerror=alert(3)>\n# injected heading',
+    evidence:[
+      {title:'Evidence <em>first</em>',url:'https://ourairports.com/data/'},
+      {title:'Invalid link',url:'javascript:alert(4)'},
+    ],
+  });
+  assert(!md.includes('<script'));
+  assert(!md.includes('<img'));
+  assert(!md.includes('javascript:'));
+  assert(!md.includes('\n# injected heading'));
+  assert(md.includes('&lt;img'));
+  assert(md.includes('<https://ourairports.com/data/>'));
+});

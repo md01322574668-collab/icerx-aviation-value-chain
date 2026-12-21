@@ -1,5 +1,13 @@
 # Changelog
 
+## Reviewer handoff polish
+
+- Improve the repository's public entrance, bilingual quickstarts and real
+  browser demonstration; keep model-free replay distinct from live research.
+- Add browser acceptance coverage for the built site, plus chart evidence and
+  export workflows.
+- Extend local MCP coverage to validated assumptions and edition metadata.
+
 ## v3 review iteration
 
 - Decompose the browser terminal and load chart code only when needed. Separate

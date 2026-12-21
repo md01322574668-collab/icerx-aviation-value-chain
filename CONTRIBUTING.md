@@ -63,3 +63,15 @@ the actual coverage snapshot or
 `python scripts/export_public_contracts.py --write-graph` for the curated
 taxonomy. Review diffs and record source/dataset changes. Never substitute
 fabricated counts or change the mode to imply that bundled data are live.
+
+### Browser acceptance
+
+`npm --prefix web test` includes contract checks and a real Chromium smoke
+test against the built static site under a project subpath. It requires
+Chrome at the standard GitHub Ubuntu runner path, or an explicit local
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` absolute path to Chrome/Chromium. On Windows
+set that environment variable from PowerShell before running the test. The
+browser is not downloaded by the test; a missing installation fails instead
+of silently skipping the check. The test starts a loopback-only server,
+checks layout and evidence interaction, and asserts that no live-model
+requests leave the static demo.

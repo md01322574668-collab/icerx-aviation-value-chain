@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsc --target ES2022 --module ESNext --moduleResolution bundler --outDir .test-build src/contracts.ts && node --test test/*.test.mjs"
+    "test": "tsc --target ES2022 --module ESNext --moduleResolution bundler --outDir .test-build src/contracts.ts && node --test test/*.test.mjs && npm run test:browser",
+    "test:browser": "node --test test/*.e2e.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.57.0",
     "typescript": "5.9.3",
     "vite": "7.3.8"
   },

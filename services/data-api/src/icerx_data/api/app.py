@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
 from icerx_data.domain.coverage import CoverageReport, Sort, compare, coverage_csv, normalize_country, select
+from icerx_data.providers.noaa_climate import ClimateQuery, ClimateSeries, ClimateUnavailable, NOAAClimateProvider
 from icerx_data.providers.ourairports import Repository, SourceFailure, default_repository
 
 from icerx_data.domain.economics import EconomicsInputs, EconomicsScenario, calculate_economics
@@ -21,9 +22,11 @@ EditionQuery = Annotated[str, Query(pattern=_EDITION_PATTERN)]
 EditionPath = Annotated[str, Path(pattern=_EDITION_PATTERN)]
 
 
-def create_app(repository: Repository | None = None, passengers: WBPassengerProvider | None = None):
+def create_app(repository: Repository | None = None, passengers: WBPassengerProvider | None = None,
+               climate: NOAAClimateProvider | None = None):
     store = repository or default_repository()
     series = passengers or WBPassengerProvider()
+    climate_context = climate or NOAAClimateProvider()
     app = FastAPI(title="Aviation Infrastructure Coverage", version="1.0.0", description=DISCLAIMER)
 
     def normalized_codes(countries):
@@ -48,6 +51,7 @@ def create_app(repository: Repository | None = None, passengers: WBPassengerProv
                 "csv": "/v1/countries.csv", "value_chain": "/v1/value-chain",
                 "archive": "/v1/snapshots", "annual_passengers": "/v1/annual/passengers",
                 "economics": "/v1/scenarios/economics", "providers": "/v1/providers",
+                "historical_climate": "/v1/climate/monthly",
                 "disclaimer": DISCLAIMER}
 
     @app.get("/healthz")
@@ -80,6 +84,18 @@ def create_app(repository: Repository | None = None, passengers: WBPassengerProv
             raise HTTPException(422, str(exc)) from exc
         except HistoricalSourceError as exc:
             raise HTTPException(503, "Historical World Bank series unavailable.",
+                                headers={"Retry-After": "300"}) from exc
+
+    @app.get("/v1/climate/monthly", response_model=ClimateSeries)
+    def monthly_climate(request: Request, selection: Annotated[ClimateQuery, Query()]):
+        """Bounded NOAA continental monthly history, never airport or operational weather."""
+        names = [name for name, _ in request.query_params.multi_items()]
+        if len(names) != len(set(names)):
+            raise HTTPException(422, "Duplicate historical climate parameters are not accepted.")
+        try:
+            return climate_context.get(selection)
+        except ClimateUnavailable as exc:
+            raise HTTPException(503, "NOAA historical climate context unavailable.",
                                 headers={"Retry-After": "300"}) from exc
 
     @app.get("/v1/providers", response_model=ProviderCapabilities)

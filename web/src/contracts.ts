@@ -156,17 +156,28 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
   }
 }
 
+function markdownLiteral(value: string): string {
+  // Inputs are model/source/user data. Keep them literal in Markdown viewers
+  // without copying executable HTML, image syntax, or model-authored links.
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/([\\`*_{}\[\]()|~])/g, '\\$1')
+    .replace(/^(\s*)([#\-+])(?=\s|#)/gm, '$1\\$2')
+    .replace(/^(\s*\d+)\.(?=\s)/gm, '$1\\.')
+    .replace(/\b(https?|javascript|data):/gi, '$1&#58;');
+}
 export function markdownReport(report: Report): string {
   const label = report.mode === 'replay' ? 'No-key replay (deterministic; not AI)' : 'Pi Agent report';
   const source = report.edition;
   return [
     '# ICERX Aviation | Research report', '', 'Mode: ' + label,
-    '\n## Question\n', report.question.replace(/[\r\n]+/g, ' '),
-    '\n## Report\n', report.answer,
+    '\n## Question\n', markdownLiteral(report.question.replace(/[\r\n]+/g, ' ')),
+    '\n## Report\n', markdownLiteral(report.answer),
     '\n## Evidence\n', ...report.evidence.map((e, i) =>
-      '[' + (i + 1) + '] ' + e.title.replace(/[\r\n]+/g, ' ') + '\n' + e.url
-      + (e.retrievedAt ? '\nRetrieved: ' + e.retrievedAt : '') + (e.details ? '\n' + e.details : '')),
-    ...(source ? ['\n## Frozen edition', 'Acquired: ' + source.acquired_at, 'SHA-256: ' + source.sha256] : []),
+      '[' + (i + 1) + '] ' + markdownLiteral(e.title.replace(/[\r\n]+/g, ' ')) + '\n'
+      + (safeLink(e.url) ? '<' + safeLink(e.url) + '>' : '')
+      + (e.retrievedAt ? '\nRetrieved: ' + markdownLiteral(e.retrievedAt) : '')
+      + (e.details ? '\n' + markdownLiteral(e.details) : '')),
+    ...(source ? ['\n## Frozen edition', 'Acquired: ' + markdownLiteral(source.acquired_at), 'SHA-256: ' + markdownLiteral(source.sha256)] : []),
     '\nNational inventory coverage only. Not flight, traffic, safety, or operational data.\n',
   ].join('\n');
 }

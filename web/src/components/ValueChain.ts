@@ -1,6 +1,7 @@
 import { s } from '../state/store';
 import { el, node, revealed } from '../ui/dom';
 import { graphName, t } from '../ui/labels';
+import { chartColors, chartExportBar } from './ChartExportBar';
 import { renderGraphSources } from './ProvenanceDrawer';
 import { renderScenario, stopScenario } from './ScenarioView';
 
@@ -76,6 +77,12 @@ export function renderGraph() {
   });
   const chosen=graph.nodes.find(n=>n.id===s.selectedNode)!;
   const detail=el('chain-detail');
+  const exports=chartExportBar('relationship',()=>{
+    if(!container.isConnected||s.chainView!=='relationship'||s.view!=='chain')return;
+    const plot=canvas.querySelector('svg')??fallback;
+    return {plot,title:t('chain'),disclosure:t('chainCaveat'),...chartColors(container),
+      overlays:graph.nodes.map((n,i)=>({x:coordinate(i)[0],y:coordinate(i)[1],label:graphName(n.id),selected:!s.selectedEdge&&n.id===s.selectedNode}))};
+  });
   const relationshipName=(e:typeof graph.edges[number])=>graphName(e.source)+' → '+graphName(e.target);
   const edge=s.selectedEdge;
   detail.replaceChildren(node('p',t(edge?'selectedRelationship':'selectedStage'),'mini-kicker'),
@@ -83,7 +90,7 @@ export function renderGraph() {
   if(!edge&&chosen.examples.length) detail.append(node('p',t('examples')+': '+chosen.examples.join(' · '),'fine'));
   if(!edge&&chosen.metric_labels.length) detail.append(node('p',t('metricsCandidate')+': '+chosen.metric_labels.join(' · '),'fine'));
   const evidence=node('button',t('inspectSource'),'quiet');evidence.type='button';
-  evidence.addEventListener('click',()=>el('chain-provenance-card').focus());detail.append(evidence);
+  evidence.addEventListener('click',()=>el('chain-provenance-card').focus());detail.append(evidence,exports.element);
   const edges=el('edge-list');
   edges.replaceChildren();
   graph.edges.forEach(rel=>{

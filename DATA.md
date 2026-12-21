@@ -56,3 +56,16 @@ The provider status distinguishes unsupported operational weather from failed or
 missing dataset requests. This terminal does not publish airport operating
 conditions or fuse weather with real hub scenarios. NOAA METAR placeholders
 are not bundled or used as a live fallback.
+
+## NOAA historical climate context
+
+`GET /v1/climate/monthly` is a narrow historical connector to [NOAA/NCEI Climate
+at a Glance](https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/national/time-series).
+It returns contiguous U.S. regional monthly mean temperatures in °F for a
+bounded range inside 1991–2024, with acquisition UTC, source SHA-256, and a
+live-acquisition/cache/stale-cache label. “Live acquisition” describes the
+fetch, not the historical measurements. With no valid cached acquisition,
+an upstream timeout produces an explicit unavailable response. The fixed MCP
+resource `icerx://climate/contiguous-us-mean-temperature` covers 2020–2024.
+These are not airport observations, forecasts, closure evidence, flight rules,
+or a causal input to the financial sensitivity model.

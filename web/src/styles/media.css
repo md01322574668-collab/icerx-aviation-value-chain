@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+@media print {
+  :root { color-scheme:light; --text:#111; --weak:#383838; --accent:#154764; --line:#b4b9b9; --well:#fff; --panel:#fff; --pill:#333; --pill-bg:#efefef; --shadow:none; }
+  body { color:#111; background:#fff; }
+  .mast,.intro,.rail,#replay-form,#research,.research-choice,#connection,#status,#error,#stages,.export-actions,footer,#research-mode-badge,
+  #panel-research > .panel-head,#edition,#graph-sources,.provenance > .overline { display:none!important; }
+  .terminal,.workbench,.panel,.provenance { display:block; margin:0; padding:0; border:0; box-shadow:none; }
+  .report { border:0; margin:0 0 12px; padding:0; }
+  .provenance-card { break-inside:avoid; }
+  .answer { color:#111; }
+  a { text-decoration:none; }
+}

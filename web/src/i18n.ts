@@ -1,5 +1,15 @@
 export type Language = 'en' | 'zh-CN';
 const terms = {
+  copyMarkdown: ['Copy Markdown', '复制 Markdown'],
+  copyDone: ['Copied Markdown.', '已复制 Markdown。'],
+  copyManual: ['Clipboard unavailable. The selected text can be copied with Ctrl+C or Command+C.', '剪贴板不可用。可按 Ctrl+C 或 Command+C 复制已选中的文本。'],
+  chartExport: ['Chart export', '图表导出'],
+  chartSvg: ['Export SVG', '导出 SVG'],
+  chartPng: ['Export PNG', '导出 PNG'],
+  chartSaved: ['Chart download started.', '图表下载已开始。'],
+  chartNotReady: ['The chart image is unavailable. The data table or relationship list is still available.', '图表图片暂不可用，仍可查看数据表或关系清单。'],
+  chartRasterError: ['The browser could not render a PNG. Use the SVG download instead.', '浏览器无法生成 PNG，可改用 SVG 下载。'],
+
   relationshipTab: ['Qualitative map', '定性关系图'],
   scenarioTab: ['Illustrative allocation', '示意分配'],
   scenarioLabel: ['ILLUSTRATIVE ASSUMPTIONS · NOT OBSERVED', '示意假设 · 非实测'],
