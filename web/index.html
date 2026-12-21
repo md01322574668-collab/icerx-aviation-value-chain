@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10242a">
+<title>Aviation · Research Console</title>
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<header><div class="masthead"><span>ICERX / RESEARCH DESK</span><span id="connection" role="status">Checking model connection…</span></div></header>
+<main>
+  <section aria-labelledby="desk-title">
+    <p class="eyebrow">01 / CIVIL AVIATION INVENTORY</p>
+    <h1 id="desk-title">Aviation research console</h1>
+    <p class="intro">Ask about national inventory coverage, compare countries in the same source edition, or check what the figures mean. This is not flight or passenger-traffic data.</p>
+    <form id="research">
+      <label for="question">Research question</label>
+      <textarea id="question" name="question" rows="4" placeholder="How does inventory coverage compare for Canada and Australia?" maxlength="1000" required></textarea>
+      <div class="actions">
+        <button id="ask" type="submit">Ask the research agent</button>
+        <button id="cancel" type="button" hidden>Cancel request</button>
+        <button id="clear" type="button" class="quiet">Clear</button>
+      </div>
+    </form>
+    <div class="examples" aria-label="Sample prompts">
+      <p class="eyebrow">EDIT A SAMPLE</p>
+      <button type="button" data-prompt="What does the public civil aviation inventory cover for Canada? State any data quality limits.">Coverage</button>
+      <button type="button" data-prompt="Compare the counts of catalog sites with a scheduled-service flag in Canada and Australia from the same edition. Explain what the flag does not measure.">Same-edition comparison</button>
+      <button type="button" data-prompt="What qualifies as an included site? What does a valid-format IATA code mean in this study?">Methodology</button>
+      <button type="button" data-prompt="请比较加拿大与澳大利亚在同一数据版本中的收录记录，并说明这些数据不能代表什么。">中文示例</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="error" role="alert" hidden></p>
+  </section>
+  <section id="result" aria-labelledby="answer-heading" hidden>
+    <p class="eyebrow">02 / RESEARCH RESULT</p>
+    <h2 id="answer-heading">Answer</h2>
+    <div id="answer"></div>
+    <h3>Evidence</h3>
+    <p id="no-evidence" hidden>No source links were provided for this answer.</p>
+    <ol id="evidence"></ol>
+  </section>
+</main>
+<footer>Check the cited edition, metric and geographic scope before reusing figures.</footer>
+</body>
+</html>

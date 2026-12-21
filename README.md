@@ -10,6 +10,84 @@ measure passenger traffic, flight frequency, capacity, active airport status,
 or aviation safety. The repository slug is historical: this is an infrastructure
 coverage tool, not a whole value-chain model.
 
+## Research console
+
+Ask about country-level inventory coverage, compare countries within the same
+source edition, or ask what the indicators mean. The browser submits only the
+question to a separate Node service. The official Pi Agent runs server-side,
+chooses from a bounded set of read-only research tools, and returns an answer
+with a separate evidence list. Metrics remain in the existing FastAPI service;
+the UI and model do not read raw airport records.
+
+| Component | Role |
+| --- | --- |
+| web/ | TypeScript browser client; static build, no model credentials |
+| agent/ | Node.js, Pi Agent runtime, local SKILL.md instructions and typed read-only tools |
+| airport_api.py | Existing FastAPI JSON/CSV data service; still independently usable |
+| deploy/ | Optional loopback-only Compose deployment with a reverse proxy |
+
+### Run locally
+
+Requires Python 3.11+, Node.js 22.19+ (Node 24 recommended) and npm.
+Run the following on your own machine, in three terminals. Start from the
+repository root.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+uvicorn airport_api:app --host 127.0.0.1 --port 8000
+```
+
+```sh
+cd agent
+npm ci
+# Set the model provider and ID; provide any API key securely in this process.
+export AVIATION_MODEL_PROVIDER=openai
+export AVIATION_MODEL_ID=gpt-4o-mini
+npm start
+```
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The OpenAI model ID above is an
+example, not a default or a bundled subscription; select a model available
+to you that supports tool calling. Without model credentials/configuration
+the health endpoint marks chat unavailable and returns a configuration
+error for questions; the existing data API and CLI still work. No example
+key is provided. Do not put a real key in the browser, Git, or a document.
+
+### Model settings
+
+| Server variable | Meaning |
+| --- | --- |
+| AVIATION_MODEL_PROVIDER | openai, anthropic, google, openrouter, or openai-compatible |
+| AVIATION_MODEL_ID | A tool-capable model supported by that provider |
+| AVIATION_MODEL_API_KEY | Server-side key; for a deliberately unauthenticated loopback runtime only, set a non-secret placeholder such as local-only |
+| AVIATION_MODEL_BASE_URL | Explicit administrator-controlled base URL for openai-compatible; HTTPS or loopback HTTP |
+| AVIATION_DATA_BASE_URL | Internal aggregate FastAPI origin; defaults to http://127.0.0.1:8000 |
+| AVIATION_PUBLIC_ORIGIN | Exact browser origin if reverse proxy uses a non-loopback hostname |
+| AVIATION_RESEARCH_TIMEOUT_MS | Default 45000; 1000–85000 for more time on local models |
+
+The console is single-turn; no conversation history or raw prompt is stored
+by the application. A configured remote model service will receive the
+question and the aggregate evidence retrieved for it, under that service's
+terms. For public deployment put authentication, request limits and a provider
+spending cap in front of the agent. Do not expose an operator-funded chat
+endpoint as an unrestricted public API. The provided Compose binding is local
+only; see [operation and verification](docs/research-console.md).
+
+Try **“Compare the scheduled-service flags in Canada and Australia from the
+same source edition”**, or **“What does a valid-format IATA code mean here?”**
+The data measure what's listed in a particular inventory, not aircraft
+movements, airline schedules, passenger volumes, capacity, or risk. For a
+versioned comparison of two offline CSV snapshots, continue using the CLI;
+chat does not accept URLs or upload snapshots.
+
 ## Installation
 
 Python 3.11+.

@@ -7,3 +7,11 @@ dist/
 .env
 out/
 .pytest_cache/
+
+# Agent and web runtime/build state
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/

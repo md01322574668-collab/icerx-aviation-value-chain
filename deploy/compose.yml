@@ -1,0 +1,35 @@
+services:
+  data:
+    build:
+      context: ..
+      dockerfile: deploy/data.Dockerfile
+    environment:
+      ICERX_AVIATION_CACHE: /data/cache/airports-v1.json
+    volumes:
+      - aviation-cache:/data/cache
+  agent:
+    build:
+      context: ..
+      dockerfile: deploy/agent.Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8787"
+      AVIATION_DATA_BASE_URL: http://data:8000
+      AVIATION_MODEL_PROVIDER: ${AVIATION_MODEL_PROVIDER:-}
+      AVIATION_MODEL_ID: ${AVIATION_MODEL_ID:-}
+      AVIATION_MODEL_API_KEY: ${AVIATION_MODEL_API_KEY:-}
+      AVIATION_MODEL_BASE_URL: ${AVIATION_MODEL_BASE_URL:-}
+      AVIATION_RESEARCH_TIMEOUT_MS: ${AVIATION_RESEARCH_TIMEOUT_MS:-45000}
+      AVIATION_PUBLIC_ORIGIN: ${AVIATION_PUBLIC_ORIGIN:-}
+    depends_on:
+      - data
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - agent
+volumes:
+  aviation-cache:

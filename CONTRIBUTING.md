@@ -29,3 +29,17 @@ backward-compatible within `/v1` or propose a new major API version.
   the live public source. Do not make pull-request checks depend on that service.
 - Update CHANGELOG.md for user-visible changes. Keep data units and CLI/API
   compatibility within the current major version.
+
+## Research console
+
+Run the Node agent tests and independent web build when editing the console:
+
+```sh
+(cd agent && npm ci && npm test)
+(cd web && npm ci && npm run build)
+```
+
+Keep provider credentials server-side, run CI fixtures offline, and prefer
+synthetic input in regression cases. New skills must have fixed reviewed
+instructions and allowlisted, read-only aggregate tools. Never add unrestricted
+network access or expose raw airport records through the model boundary.
