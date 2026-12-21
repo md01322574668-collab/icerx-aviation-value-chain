@@ -8,7 +8,7 @@ configured; it does not contact a provider or promise upstream availability.
 
 POST accepts exactly a JSON object with a question string (up to 1000
 characters). A successful result includes answer, mode (agent), and an evidence
-array. Evidence carries the source URL and, when available, acquisition
+array. The first model turn must select a tool on supported provider adapters; compatible endpoints must implement tool calling. Evidence carries the source URL and, when available, acquisition
 time, edition fingerprint and cache mode. Source URLs are derived from trusted
 tools, not from user input or LLM-generated links. Errors have
 {"error":{"code":"...","message":"..."}}. No raw provider errors or keys are

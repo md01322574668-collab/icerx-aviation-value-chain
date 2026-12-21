@@ -81,6 +81,8 @@ test('official Pi model adapter and Agent execute an allowlisted tool then cite 
   assert.equal(mock.calls[0].url, '/v1/chat/completions');
   assert.equal(mock.calls[0].headers.authorization, 'Bearer ' + models.apiKey);
   assert.equal(mock.calls[0].body.model, models.model);
+  assert.equal(mock.calls[0].body.tool_choice, 'required');
+  assert.equal(mock.calls[1].body.tool_choice, undefined);
   assert.match(JSON.stringify(mock.calls[0].body.messages), /country-level/);
   assert.match(JSON.stringify(mock.calls[0].body.messages), /Coverage Research|coverage-research|coverage research/i);
   assert.deepEqual(mock.calls[0].body.tools.map(({ function: t }) => t.name).sort(),
