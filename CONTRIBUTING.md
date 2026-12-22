@@ -75,3 +75,10 @@ browser is not downloaded by the test; a missing installation fails instead
 of silently skipping the check. The test starts a loopback-only server,
 checks layout and evidence interaction, and asserts that no live-model
 requests leave the static demo.
+
+## Contribution licensing
+By submitting new contributions for inclusion, you license only material
+you have the right to license under the project's [MITNC-1.0](LICENSE)
+terms. Disclose third-party material and keep its required notices; do not
+relicense upstream code or data without rights holder authorization.
+This applies to new submissions, not previous contributions retroactively.

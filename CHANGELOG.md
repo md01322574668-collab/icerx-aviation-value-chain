@@ -2,6 +2,8 @@
 
 ## Unreleased: archived coverage and model-free tooling
 
+- Adopt MITNC-1.0 for project-owned work; preserve earlier MIT grants and third-party terms.
+
 - Compare two verified archived coverage editions and export the result.
 - Add frozen NOAA climate and BTS carrier demand panels to the no-key terminal.
 - Provide a standalone MCP tarball with local or explicitly offline execution.

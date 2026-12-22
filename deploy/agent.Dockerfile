@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY agent/package.json agent/package-lock.json ./
+COPY agent/package.json agent/package-lock.json agent/LICENSE ./
 RUN npm ci --omit=dev
 COPY agent/src ./src
 COPY agent/skills ./skills

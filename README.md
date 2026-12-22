@@ -3,7 +3,7 @@
 **Compare public aviation data and trace every result to its source.**
 
 [![Verify](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 [简体中文](docs/README.zh-CN.md) · [Open demo · no key](https://md01322574668-collab.github.io/icerx-aviation-value-chain/) · [Reviewer checklist](docs/reviewer-checklist.md) · [Data & methodology](DATA.md) · [Model setup](docs/research-console.md#model-configuration) · [Maintainer roadmap](docs/maintainer-roadmap.md) · [Release readiness](docs/release-readiness.md)
 
 ![15-second real no-key walkthrough: Canada and Australia coverage, hypothetical cost chart, frozen report and its source](docs/assets/demo-v1.gif)
@@ -255,3 +255,19 @@ are treated as unauthenticated and never replace the online cache. See [DATA.md]
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture, tests, and input policy.
 Maintainer and author: Charlotte Taylor.
+
+## License
+
+Project-owned source and documentation distributed from this branch are
+licensed under [MIT + No Claude (MITNC-1.0)](LICENSE)
+(`LicenseRef-MITNC-1.0`), effective 2026-12-22. The
+[official upstream text](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) is used unchanged except
+for the existing copyright holder. This is a **source-available** license,
+not an OSI-approved open-source license.
+
+Previously distributed MIT-licensed versions retain their original terms and
+rights; this change does not revoke those grants or alter old tags or release
+artifacts. Third-party code, dependency notices, external data and their
+applicable licenses or terms remain unchanged. See [DATA.md](DATA.md).
+Independent users' choice of tools is governed by Section 2(c) of the
+license; this is not a blanket prohibition on independent tool use.
