@@ -1,6 +1,6 @@
 # ICERX Aviation Value Chain
 
-**Compare public aviation data and trace every result to its source.**
+**Civil aviation data and value-chain research, with every result traceable to its source. 民航数据与航空产业链研究，分析结果可追溯至来源。**
 
 [![Verify](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/md01322574668-collab/icerx-aviation-value-chain/actions/workflows/ci.yml)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
